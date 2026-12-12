@@ -12,14 +12,19 @@ const CENTER = SIZE / 2
 const MAX_BEHIND = THREE.MathUtils.degToRad(175) // straight behind is a single point; stop short of it
 const NUDGE = 5 // degrees per arrow key
 
-type Props = { light: KeyLightDirection; onChange: (light: KeyLightDirection) => void }
+type Props = {
+  light: KeyLightDirection
+  onChange: (light: KeyLightDirection) => void
+  /** The view is mirrored, so the ball is too: it shows the light as you see it. */
+  mirrored: boolean
+}
 
 /**
  * A shaded ball showing the key light as the camera sees it. Drag the bright
  * spot to where you want the highlight; drag past the edge to put the light
  * behind the model. Double-click resets; arrow keys nudge.
  */
-export function LightBall({ light, onChange }: Props) {
+export function LightBall({ light, onChange, mirrored }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const lightRef = useRef(light)
 
@@ -61,7 +66,8 @@ export function LightBall({ light, onChange }: Props) {
 
   const setFromPointer = (event: React.PointerEvent<HTMLCanvasElement>) => {
     const rect = event.currentTarget.getBoundingClientRect()
-    const x = event.clientX - rect.left - rect.width / 2
+    const fromCentre = event.clientX - rect.left - rect.width / 2
+    const x = mirrored ? -fromCentre : fromCentre
     const y = rect.height / 2 - (event.clientY - rect.top)
     const inCamera = directionAt(x * (SIZE / rect.width), y * (SIZE / rect.height))
     onChange(fromVector(inCamera.applyQuaternion(cameraOrientation.get())))
@@ -87,7 +93,7 @@ export function LightBall({ light, onChange }: Props) {
     <div className="light-ball">
       <canvas
         ref={canvasRef}
-        style={{ width: SIZE, height: SIZE }}
+        style={{ width: SIZE, height: SIZE, transform: mirrored ? 'scaleX(-1)' : undefined }}
         tabIndex={0}
         role="slider"
         aria-label="Key light direction"

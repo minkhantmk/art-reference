@@ -35,6 +35,8 @@ export default function App() {
   // Also kept across models. 0 is off.
   const [valueSteps, setValueSteps] = useState<ValueSteps>(0)
   const [notanThreshold, setNotanThreshold] = useState(NOTAN_THRESHOLD_DEFAULT)
+  // Mirrors the picture left to right (M), to match a canvas you've flipped.
+  const [mirrored, setMirrored] = useState(false)
   const keyLightPosition = useMemo(() => toVector(keyLight).multiplyScalar(10), [keyLight])
   const fit = useMemo(() => fitToStage(model.root), [model.root])
 
@@ -50,8 +52,8 @@ export default function App() {
   // Before paint, so a new model never flashes its own textures while clay is on.
   useLayoutEffect(() => setClay(model.root, clay), [model.root, clay])
 
-  // C toggles clay and V cycles value steps, unless you're typing (e.g.
-  // searching in Find models).
+  // C toggles clay, V cycles value steps and M mirrors the view, unless
+  // you're typing (e.g. searching in Find models).
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.metaKey || event.ctrlKey || event.altKey) return
@@ -61,6 +63,7 @@ export default function App() {
       const key = event.key.toLowerCase()
       if (key === 'c') setClayOn((on) => !on)
       if (key === 'v') setValueSteps(nextValueSteps)
+      if (key === 'm') setMirrored((on) => !on)
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
@@ -138,7 +141,13 @@ export default function App() {
   return (
     <>
       {/* Far enough back that a fitted model fills about 60% of a 50 mm frame. */}
-      <Canvas shadows camera={{ position: [4.2, 2.5, 5.6] }}>
+      {/* Mirror flips only the picture: dragging still moves the scene in its
+          unflipped direction, so orbiting looks reversed while mirrored. */}
+      <Canvas
+        shadows
+        camera={{ position: [4.2, 2.5, 5.6] }}
+        style={mirrored ? { transform: 'scaleX(-1)' } : undefined}
+      >
         <Lens focalLength={focalLength} />
         <TrackCameraOrientation />
         <color attach="background" args={['#2a2a2a']} />
@@ -197,6 +206,8 @@ export default function App() {
         onValueStepsChange={setValueSteps}
         notanThreshold={notanThreshold}
         onNotanThresholdChange={setNotanThreshold}
+        mirrored={mirrored}
+        onMirroredChange={setMirrored}
       />
       {findingModels && (
         <FindModels

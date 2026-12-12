@@ -5,8 +5,8 @@ A personal 3D reference viewer for drawing and painting practice. Terms are defi
 ## Status
 
 Updated: 2026-12-13
-MVP feature-complete (steps 1–6), plus an unplanned extra: a "Find models…" dialog that browses Poly Haven (CC0). Everything is pushed and deployed; none of it has been checked in a browser by hand yet. Built-in basic shapes, local GLB models (Draco and meshopt supported, drag in or "Open model…"), orbit, pan and zoom, a focal-length slider with dolly zoom, a clay toggle (C), a movable key light set with the light ball, and value steps off/2/3/5 (V), with a threshold slider in 2-step mode.
-Next: check everything in a browser on laptop and iPad and fix what's broken. Then draw from it for a week, noting every "I wish it…", and use those notes to reorder the v1 list.
+MVP feature-complete (steps 1–6) plus the Poly Haven "Find models…" dialog and mirror flip (M); all pushed and deployed, none of it checked in a browser by hand yet.
+Next: the rest of the agreed batch, in order: value modes (Grey + Squint), light presets and shadow softness, the built-in figure with Posing A (waiting on the two Quaternius zips in ~/Downloads), then saving the state. Then the browser check on laptop and iPad, and a week of drawing from it.
 
 ## Goals
 
@@ -98,3 +98,8 @@ All must be CC0 or self-made. Basic shapes (cube, sphere, cylinder, cone, torus)
 - 2026-12-13: Reviewed the Poly Haven dialog against the live API: the file list's `include` keys match the URIs inside each .gltf, and both the API and the file host allow cross-origin requests. Fixed a missing-file error that surfaced as a misleading glTF parse error, stopped C and V from changing clay or value steps behind the open dialog, and guarded the dialog's opening against StrictMode's double run. Left as is: a superseded Poly Haven load keeps downloading in the background until it finishes (its result is discarded).
 - 2026-12-13: GitHub Actions moved to the Node 24 majors (checkout v7, setup-node v7, upload-pages-artifact v5, deploy-pages v5). upload-pages-artifact v4+ skips dotfiles, which is fine because the Vite build has none.
 - 2026-12-13: Superseded loads are now cancelled (supersedes "left as is" above): each load gets an AbortController, aborted when another load starts or a shape is picked. Poly Haven passes the signal to its fetches and aborts its LoadingManager, which cancels the glTF loader's buffer and texture requests. three only links those to the manager's signal where `AbortSignal.any` exists (Safari 17.4+, Chrome 116+); older browsers let them finish and discard the result, as before.
+- 2026-12-13: Next batch, chosen before the browser check (pushed back on, accepted): mirror flip, the rest of the value modes, light presets with shadow softness, a built-in figure with Posing A, and saving the state (URL plus browser storage). Built in that order, with saving last so it covers every setting once.
+- 2026-12-13: Mirror flip (M) is pulled forward from Timed drills. It's a CSS flip of the canvas: dragging still moves the scene in its unflipped direction, which looks reversed while mirrored; accepted for a quick check. The light ball flips with the view. Flipping the reference doesn't check a drawing (flip your own canvas for that); it's for matching a flipped canvas or drawing the mirror pose.
+- 2026-12-13: Value modes become one row, Off / Grey / 2 / 3 / 5 (V cycles), plus a Squint toggle that blurs on top of any of them. Silhouette is left out for now: not useful enough.
+- 2026-12-13: Local models are all kept in IndexedDB, with a Recent list to reopen or delete them; nothing is pruned automatically, because saved scenes will point at model IDs.
+- 2026-12-13: The built-in figure is a Quaternius Universal Base Character (CC0, Standard tier) with the Universal Animation Library's free animations (CC0, same rig) baked into one GLB in `public/`. itch.io's download can't be scripted, so the zips are downloaded by hand.

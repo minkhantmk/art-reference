@@ -14,15 +14,18 @@ type Props = {
   onValueStepsChange: (steps: ValueSteps) => void
   notanThreshold: number
   onNotanThresholdChange: (threshold: number) => void
+  mirrored: boolean
+  onMirroredChange: (on: boolean) => void
 }
 
 /** How the model is viewed: key light, lens, surface and value steps. */
 export function ViewPanel(props: Props) {
   const { focalLength, onFocalLengthChange, clay, onClayChange, keyLight, onKeyLightChange } = props
   const { valueSteps, onValueStepsChange, notanThreshold, onNotanThresholdChange } = props
+  const { mirrored, onMirroredChange } = props
   return (
     <div className="panel view-panel">
-      <LightBall light={keyLight} onChange={onKeyLightChange} />
+      <LightBall light={keyLight} onChange={onKeyLightChange} mirrored={mirrored} />
       <LensControl focalLength={focalLength} onChange={onFocalLengthChange} />
       <div className="panel-row">
         <button
@@ -32,6 +35,14 @@ export function ViewPanel(props: Props) {
           onClick={() => onClayChange(!clay)}
         >
           Clay
+        </button>
+        <button
+          type="button"
+          aria-pressed={mirrored}
+          title="Flip the view left to right, to match a flipped canvas (M)"
+          onClick={() => onMirroredChange(!mirrored)}
+        >
+          Mirror
         </button>
       </div>
       <div className="panel-row value-steps" role="group" aria-label="Value steps (V)">
