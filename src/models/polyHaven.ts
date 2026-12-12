@@ -37,19 +37,20 @@ type ApiFiles = {
 }
 
 /** Fetches from Poly Haven, turning network failures and error statuses into readable errors. */
-async function fetchOk(url: string): Promise<Response> {
+async function fetchOk(url: string, signal?: AbortSignal): Promise<Response> {
   let response: Response
   try {
-    response = await fetch(url)
+    response = await fetch(url, { signal })
   } catch (error) {
+    if (signal?.aborted) throw error
     throw new Error("Couldn't reach Poly Haven. Check your internet connection.", { cause: error })
   }
   if (!response.ok) throw new Error(`Poly Haven answered ${response.status} for ${url}.`)
   return response
 }
 
-async function getJson<T>(url: string): Promise<T> {
-  return (await (await fetchOk(url)).json()) as T
+async function getJson<T>(url: string, signal?: AbortSignal): Promise<T> {
+  return (await (await fetchOk(url, signal)).json()) as T
 }
 
 // Fetched once per session; a failed fetch is forgotten so opening again retries.
@@ -83,23 +84,27 @@ export function fetchPolyHavenModels(): Promise<PolyHavenModel[]> {
  * Loads a Poly Haven model as glTF. Its .gltf names its buffer and textures by
  * relative path, but they sit in other folders on the file host, so a URL
  * modifier maps each path to the download URL the API gives for it.
+ * Aborting the signal cancels every download, including buffers and textures.
  */
 export async function loadPolyHavenModel(
   model: Pick<PolyHavenModel, 'id' | 'name'>,
   resolution: TextureResolution,
+  signal?: AbortSignal,
 ): Promise<StageModel> {
-  const files = await getJson<ApiFiles>(`${API}/files/${encodeURIComponent(model.id)}`)
+  const files = await getJson<ApiFiles>(`${API}/files/${encodeURIComponent(model.id)}`, signal)
   const entry = files.gltf?.[resolution]?.gltf
   if (!entry) throw new Error(`${model.name} has no ${resolution} glTF download on Poly Haven.`)
 
   const include = entry.include ?? {}
   const manager = new LoadingManager()
   manager.setURLModifier((url) => (include[url] ?? include[decodeURIComponent(url)])?.url ?? url)
+  // The glTF loader's file and image requests all listen to the manager's signal.
+  signal?.addEventListener('abort', () => manager.abort(), { once: true })
 
   // Fetched outside the try below: its errors are already readable. A missing
   // file answers 404 with a JSON body, which would otherwise reach the glTF
   // parser and fail with a misleading "unsupported asset" message.
-  const gltfJson = await (await fetchOk(entry.url)).text()
+  const gltfJson = await (await fetchOk(entry.url, signal)).text()
   try {
     // An empty path leaves relative URIs as they are, so they match `include`'s keys.
     const gltf = await createGltfLoader(manager).parseAsync(gltfJson, '')

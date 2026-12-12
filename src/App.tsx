@@ -72,20 +72,25 @@ export default function App() {
   }, [])
 
   // A newer load replaces an older one that's still loading.
-  const latestLoad = useRef(0)
+  // Each load gets an abort signal; starting another load or picking a shape
+  // aborts it, cancelling its downloads (Poly Haven). An aborted load's
+  // result, if it still arrives, is discarded.
+  const currentLoad = useRef<AbortController | null>(null)
   const runLoad = useCallback(
-    async (loadModel: () => Promise<StageModel>) => {
-      const load = ++latestLoad.current
+    async (loadModel: (signal: AbortSignal) => Promise<StageModel>) => {
+      currentLoad.current?.abort()
+      const load = new AbortController()
+      currentLoad.current = load
       setLoading(true)
       setError(null)
       try {
-        const next = await loadModel()
-        if (load === latestLoad.current) showModel(next)
+        const next = await loadModel(load.signal)
+        if (!load.signal.aborted) showModel(next)
         else disposeModel(next.root)
       } catch (err) {
-        if (load === latestLoad.current) setError(err instanceof Error ? err.message : String(err))
+        if (!load.signal.aborted) setError(err instanceof Error ? err.message : String(err))
       } finally {
-        if (load === latestLoad.current) setLoading(false)
+        if (!load.signal.aborted) setLoading(false)
       }
     },
     [showModel],
@@ -94,7 +99,7 @@ export default function App() {
 
   const pickShape = useCallback(
     (shape: BasicShape) => {
-      latestLoad.current++ // a shape picked mid-load wins over the load
+      currentLoad.current?.abort() // a shape picked mid-load wins over the load
       setLoading(false)
       showModel(createBasicShape(shape))
     },
@@ -197,7 +202,7 @@ export default function App() {
         <FindModels
           onClose={() => setFindingModels(false)}
           onPickPolyHaven={(picked, resolution) =>
-            void runLoad(() => loadPolyHavenModel(picked, resolution))
+            void runLoad((signal) => loadPolyHavenModel(picked, resolution, signal))
           }
         />
       )}
