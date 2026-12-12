@@ -32,6 +32,10 @@ _Avoid_: Default model, sample, stock model
 The built-in human, built from MakeHuman's CC0 data by `scripts/build-figure.mjs`. It has a skeleton and body sliders.
 _Avoid_: Mannequin (that's the jointed wooden kind), avatar, character
 
+**Joint limits**:
+How far each of the figure's joints can turn, like a real body. "Any angle" turns them off.
+_Avoid_: Constraints, clamps
+
 **Body sliders**:
 The figure's sex, muscle and weight controls, mixed the way MakeHuman mixes them.
 _Avoid_: Morphs, shape keys, blend shapes (those are how they're stored)

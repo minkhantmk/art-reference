@@ -33,6 +33,8 @@ export type ViewState = {
   body: BodyShape
   /** The figure's pose; kept across models like the body. */
   pose: Pose
+  /** Joint limits on, or off for any angle ("Any angle"). */
+  limits: boolean
   /** The pose: a clip of the model's own animations, by name, and a time in seconds. */
   animation: { clip: string; time: number } | null
 }
@@ -52,6 +54,7 @@ export const DEFAULT_VIEW: ViewState = {
   background: BACKGROUND_DEFAULT,
   body: DEFAULT_BODY,
   pose: REST_POSE,
+  limits: true,
   animation: null,
 }
 
@@ -82,6 +85,7 @@ export function toQuery(view: ViewState): string {
     q.set('body', BODY_SLIDERS.map((key) => Math.round(view.body[key] * 100)).join(','))
   }
   if (Object.keys(view.pose).length > 0) q.set('pose', encodePose(view.pose))
+  if (!view.limits) q.set('limits', 'off')
   if (view.animation) {
     q.set('clip', view.animation.clip)
     q.set('at', String(round(view.animation.time, 2)))
@@ -122,6 +126,7 @@ export function fromQuery(query: string): ViewState {
     background: parseBackground(q.get('bg') ?? '') ?? BACKGROUND_DEFAULT,
     body: body ? { sex: body[0], muscle: body[1], weight: body[2] } : DEFAULT_BODY,
     pose: decodePose(q.get('pose') ?? ''),
+    limits: q.get('limits') !== 'off',
     animation: clip ? { clip, time: number('at', 0, Infinity, 0) } : null,
   }
 }

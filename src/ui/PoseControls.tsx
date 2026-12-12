@@ -9,10 +9,13 @@ type Props = {
   /** The joint whose rings are showing, if any. */
   joint: string | null
   onJointChange: (joint: string | null) => void
+  /** Joint limits on; off lets every joint turn any way. */
+  limits: boolean
+  onLimitsChange: (on: boolean) => void
 }
 
 /** Preset poses and the picked joint's controls. Shown only while the figure is on stage. */
-export function PoseControls({ figure, pose, onPoseChange, joint, onJointChange }: Props) {
+export function PoseControls({ figure, pose, onPoseChange, joint, onJointChange, limits, onLimitsChange }: Props) {
   const side = joint ? (/_([lr])$/.exec(joint)?.[1] as 'l' | 'r' | undefined) : undefined
   const isHand = joint?.startsWith('hand_') && side
   const preset = FIGURE_POSES.findIndex((p) => samePose(p.pose, pose))
@@ -38,6 +41,15 @@ export function PoseControls({ figure, pose, onPoseChange, joint, onJointChange 
       </select>
       <button type="button" title="Back to the rest pose" onClick={() => onPoseChange(REST_POSE)}>
         Reset pose
+      </button>
+      <button
+        type="button"
+        className="small-button"
+        aria-pressed={!limits}
+        title="Let every joint turn any way, past its natural range"
+        onClick={() => onLimitsChange(!limits)}
+      >
+        Any angle
       </button>
       {joint ? (
         <>

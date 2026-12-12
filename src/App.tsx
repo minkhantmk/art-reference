@@ -14,6 +14,8 @@ import { fitToStage } from './stage/fitToStage'
 import { fisheyeToCamera, tanHalfDiagonal } from './stage/fisheye'
 import { FrameModel } from './stage/FrameModel'
 import { PoseGizmo } from './stage/PoseGizmo'
+import type { Pose } from './models/figurePose'
+import { clampPose } from './models/jointLimits'
 import { shadowRadius, toVector } from './stage/keyLight'
 import { Lens } from './stage/Lens'
 import { RunAnimation } from './stage/RunAnimation'
@@ -72,7 +74,15 @@ export default function App() {
   // The figure's body sliders, kept while other models are on stage.
   const [body, setBody] = useState(start.view.body)
   // The figure's pose, also kept while other models are on stage.
-  const [pose, setPose] = useState(start.view.pose)
+  const [pose, setPoseState] = useState(start.view.pose)
+  // Joint limits on, or off for any angle.
+  const [limits, setLimitsState] = useState(start.view.limits)
+  // Poses from the controls (presets, mirror, reset joint) are kept within the limits.
+  const setPose = useCallback((next: Pose) => setPoseState(limits ? clampPose(next) : next), [limits])
+  const setLimits = useCallback((on: boolean) => {
+    setLimitsState(on)
+    if (on) setPoseState((current) => clampPose(current))
+  }, [])
   // The joint whose rotation rings are showing.
   const [joint, setJoint] = useState<string | null>(null)
   // Set while a ring is dragged, so letting go doesn't count as a click on
@@ -104,7 +114,10 @@ export default function App() {
   useLayoutEffect(() => setClay(model.root, clay), [model.root, clay])
   // Also before paint, so the figure never flashes its default body or pose.
   useLayoutEffect(() => model.figure?.setShape(body), [model.figure, body])
-  useLayoutEffect(() => model.figure?.setPose(pose), [model.figure, body, pose])
+  useLayoutEffect(() => {
+    model.figure?.setLimits(limits)
+    model.figure?.setPose(pose)
+  }, [model.figure, body, pose, limits])
   // A new model has no joint picked.
   const [jointModel, setJointModel] = useState(model)
   if (jointModel !== model) {
@@ -245,6 +258,7 @@ export default function App() {
         background,
         body,
         pose,
+        limits,
         animation: clips.length > 0 ? { clip: clips[clipIndex].name, time } : null,
       }
     }
@@ -265,7 +279,7 @@ export default function App() {
   }, [])
   useEffect(
     () => saveSoon.later(),
-    [saveSoon, model, focalLength, clay, keyLight, shadowSoftness, valueMode, notanThreshold, squint, mirrored, fisheye, background, body, pose],
+    [saveSoon, model, focalLength, clay, keyLight, shadowSoftness, valueMode, notanThreshold, squint, mirrored, fisheye, background, body, pose, limits],
   )
   useEffect(() => player.subscribe(saveSoon.later), [player, saveSoon])
   useEffect(() => {
@@ -387,6 +401,7 @@ export default function App() {
           <PoseGizmo
             figure={model.figure}
             joint={joint}
+            limits={limits}
             onDragStart={() => {
               draggingRing.current = true
             }}
@@ -430,7 +445,7 @@ export default function App() {
         onFindModels={() => setFindingModels(true)}
       >
         {model.figure && <FigureControls body={body} onChange={setBody} />}
-        {model.figure && <PoseControls figure={model.figure} pose={pose} onPoseChange={setPose} joint={joint} onJointChange={setJoint} />}
+        {model.figure && <PoseControls figure={model.figure} pose={pose} onPoseChange={setPose} joint={joint} onJointChange={setJoint} limits={limits} onLimitsChange={setLimits} />}
         <AnimationControls player={player} />
       </Toolbar>
       <ViewPanel

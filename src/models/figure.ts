@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { pickableJoint, type Pose } from './figurePose'
+import { clampTurn, jointLimit } from './jointLimits'
 import { createGltfLoader } from './gltfLoader'
 import { enableShadows, type StageModel } from './model'
 
@@ -23,8 +24,10 @@ export type FigureRig = {
   bone(name: string): THREE.Bone | undefined
   /** The pose with one side's joints copied onto the other, mirrored across the body's centre. */
   mirrorPose(pose: Pose, from: 'l' | 'r'): Pose
-  /** Puts the lowest point of the body back on the floor, e.g. while a joint is dragged. */
-  ground(): void
+  /** After a joint's rings moved it: clamp it, let the shoulders follow, put the feet back on the floor. */
+  jointMoved(name: string): void
+  /** Joint limits on (the default) or off ("Any angle"). Applies from the next pose or move. */
+  setLimits(on: boolean): void
 }
 
 type Level = 'min' | 'average' | 'max'
@@ -133,6 +136,51 @@ function createFigureRig(mesh: THREE.SkinnedMesh): FigureRig {
   const turn = new THREE.Quaternion()
   const euler = new THREE.Euler()
   const degrees = Math.PI / 180
+  const indexOf = new Map(bones.map((bone, i) => [bone.name, i]))
+  let limitsOn = true
+
+  // The collarbones lift automatically as an arm goes overhead (in a real body
+  // the shoulder blade turns with the arm). That lift sits between the rest
+  // rotation and your own turn, so a stored pose holds only what you set.
+  const autoTurn = bones.map(() => new THREE.Quaternion())
+  const userTurn = (i: number, target = new THREE.Quaternion()) =>
+    target.copy(restLocal[i]).multiply(autoTurn[i]).invert().multiply(bones[i].quaternion)
+  const setUserTurn = (i: number, user: THREE.Quaternion) =>
+    bones[i].quaternion.copy(restLocal[i]).multiply(autoTurn[i]).multiply(user)
+
+  function clampBone(i: number) {
+    const limit = limitsOn ? jointLimit(bones[i].name) : undefined
+    if (limit) setUserTurn(i, clampTurn(userTurn(i), limit))
+  }
+
+  const SHOULDER_FOLLOW = { from: 60 * degrees, share: 0.4, most: 30 * degrees }
+  const chestDown = new THREE.Vector3()
+  const armDirection = new THREE.Vector3()
+  const chestRotation = new THREE.Quaternion()
+  const armRotation = new THREE.Quaternion()
+  function followShoulders() {
+    for (const side of ['l', 'r'] as const) {
+      const c = indexOf.get(`clavicle_${side}`)
+      const a = indexOf.get(`upperarm_${side}`)
+      if (c === undefined || a === undefined) continue
+      const chest = parents[c]
+      // Measure the arm with the collarbone at your own turn only.
+      const user = userTurn(c)
+      autoTurn[c].identity()
+      setUserTurn(c, user)
+      bones[a].updateWorldMatrix(true, false)
+      bones[chest].getWorldQuaternion(chestRotation)
+      bones[a].getWorldQuaternion(armRotation)
+      // The arm's direction in the chest's frame, against the chest's own down.
+      armDirection.set(0, 1, 0).applyQuaternion(chestRotation.clone().invert().multiply(armRotation))
+      chestDown.set(0, -1, 0).applyQuaternion(rest[chest].rotation.clone().invert())
+      const elevation = armDirection.angleTo(chestDown)
+      const lift = Math.min(SHOULDER_FOLLOW.most, Math.max(0, elevation - SHOULDER_FOLLOW.from) * SHOULDER_FOLLOW.share)
+      // Left collarbones lift about +Z, right ones about -Z (mirror images).
+      autoTurn[c].setFromAxisAngle(new THREE.Vector3(0, 0, side === 'l' ? 1 : -1), lift)
+      setUserTurn(c, user)
+    }
+  }
 
   function ground() {
     mesh.parent?.updateWorldMatrix(true, true)
@@ -147,7 +195,17 @@ function createFigureRig(mesh: THREE.SkinnedMesh): FigureRig {
   }
 
   return {
-    ground,
+    jointMoved(name) {
+      const i = indexOf.get(name)
+      if (i === undefined) return
+      clampBone(i)
+      if (name.startsWith('upperarm_') || name.startsWith('clavicle_')) followShoulders()
+      ground()
+    },
+
+    setLimits(on) {
+      limitsOn = on
+    },
 
     bone: (name) => byName.get(name),
 
@@ -178,19 +236,20 @@ function createFigureRig(mesh: THREE.SkinnedMesh): FigureRig {
     setPose(pose) {
       bones.forEach((bone, i) => {
         const angles = pose[bone.name]
-        bone.quaternion.copy(restLocal[i])
-        if (angles) {
-          euler.set(angles[0] * degrees, angles[1] * degrees, angles[2] * degrees, 'XYZ')
-          bone.quaternion.multiply(turn.setFromEuler(euler))
-        }
+        autoTurn[i].identity()
+        turn.identity()
+        if (angles) turn.setFromEuler(euler.set(angles[0] * degrees, angles[1] * degrees, angles[2] * degrees, 'XYZ'))
+        setUserTurn(i, turn)
+        clampBone(i)
       })
+      followShoulders()
       ground()
     },
 
     readPose() {
       const pose: Pose = {}
       bones.forEach((bone, i) => {
-        turn.copy(restLocal[i]).invert().multiply(bone.quaternion)
+        userTurn(i, turn)
         euler.setFromQuaternion(turn, 'XYZ')
         const angles = [euler.x, euler.y, euler.z].map((a) => Math.round(a / degrees) || 0) as [number, number, number]
         if (angles.some((a) => a !== 0)) pose[bone.name] = angles
