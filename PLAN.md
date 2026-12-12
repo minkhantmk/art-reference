@@ -5,8 +5,8 @@ A personal 3D reference viewer for drawing and painting practice. Terms are defi
 ## Status
 
 Updated: 2026-12-12
-MVP step 1 done (not yet checked in a browser by hand): built-in basic shapes (cube, sphere, cylinder, cone, torus) and local GLB models (Draco and meshopt compression supported), loaded by dragging them in or with the "Open model…" picker. Every model is fitted to the stage. Live at https://minkhantmk.github.io/art-reference/ (repo minkhantmk/art-reference, public; deploys from `main` via GitHub Actions). Deployed.
-Next: try it with a few real GLBs (a Sketchfab download, a Magic Poser export, and a Draco one: `npx @gltf-transform/cli draco in.glb out.glb` makes one), then MVP step 2: focal-length slider (orbit, pan and zoom already work).
+MVP steps 1 and 2 done; step 2 is committed but not pushed or checked in a browser by hand. You can load built-in basic shapes and local GLB models (Draco and meshopt supported) by dragging them in or with "Open model…"; every model is fitted to the stage. Orbit, pan and zoom, plus a focal-length slider (14–200 mm, quick picks 24/50/85) that dollies the camera so only the perspective changes. Live at https://minkhantmk.github.io/art-reference/ (repo minkhantmk/art-reference, public; deploys from `main` via GitHub Actions).
+Next: try it with a few real GLBs and the lens on iPad, then MVP step 3: clay toggle.
 
 ## Goals
 
@@ -76,3 +76,7 @@ All must be CC0 or self-made. Basic shapes (cube, sphere, cylinder, cone, torus)
 - 2026-12-12: Only self-contained files load (.glb, or a .gltf with embedded data); a .gltf with separate texture files fails with a message telling you to export a .glb.
 - 2026-12-12: Supersedes the "no Draco or meshopt" decision above: both are supported, with decoders bundled from three's own copy through Vite `?url` imports (no CDN, no copy script, always matching the installed three). The Draco decoder downloads only when a compressed file is first opened; meshopt (about 29 KB) is a normal import. KTX2 textures wait until a real file needs them.
 - 2026-12-12: The build also contains three's default Draco files (about 1 MB, never fetched) because DRACOLoader refers to them in its own code. When the app becomes installable (PWA), leave `draco_decoder-*.js` and the unused general-build files out of the offline cache.
+- 2026-12-12: Changing the focal length dollies the camera along its line of sight to keep the framing (a dolly zoom), so the slider changes perspective, not size. Resizing the window only updates the lens.
+- 2026-12-12: Focal length uses the full-frame convention, with 36 mm of film across the screen's longer side (three's `filmGauge`), so a portrait phone gets the same look as a landscape laptop.
+- 2026-12-12: Slider range is 14–200 mm on a logarithmic scale, with quick picks at 24, 50 and 85 mm. Below 14 is a fisheye toy; above 200 is the orthographic toggle's job (v1).
+- 2026-12-12: The focal length stays when you switch models, because the lens suits the kind of drawing, not the model. It isn't in the URL yet; that comes with the URL state in v1.

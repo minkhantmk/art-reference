@@ -5,16 +5,21 @@ import { createBasicShape, type BasicShape } from './models/basicShapes'
 import { loadLocalModel } from './models/loadLocalModel'
 import { disposeModel, type StageModel } from './models/model'
 import { fitToStage } from './stage/fitToStage'
+import { Lens } from './stage/Lens'
+import { FOCAL_LENGTH } from './stage/focalLength'
+import { LensControl } from './ui/LensControl'
 import { Toolbar } from './ui/Toolbar'
 
 // MVP in progress: built-in basic shapes and local GLB models (drag in or
-// pick), a key light and a fill, and orbit controls. The remaining MVP
-// features (focal length, clay, value steps) are listed in PLAN.md.
+// pick), a key light and a fill, orbit controls and a focal-length slider.
+// The remaining MVP features (clay, value steps) are listed in PLAN.md.
 export default function App() {
   const [model, setModel] = useState<StageModel>(() => createBasicShape('sphere'))
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [dragging, setDragging] = useState(false)
+  // Kept when the model changes: the lens suits the kind of drawing, not the model.
+  const [focalLength, setFocalLength] = useState(FOCAL_LENGTH.initial)
   const fit = useMemo(() => fitToStage(model.root), [model.root])
 
   // Once a new model is on screen, free the old one's GPU memory. Not an
@@ -91,7 +96,9 @@ export default function App() {
 
   return (
     <>
-      <Canvas shadows camera={{ position: [3, 2, 4], fov: 40 }}>
+      {/* Far enough back that a fitted model fills about 60% of a 50 mm frame. */}
+      <Canvas shadows camera={{ position: [4.2, 2.5, 5.6] }}>
+        <Lens focalLength={focalLength} />
         <color attach="background" args={['#2a2a2a']} />
 
         {/* Key light: warm, casts the shadows that define the form. */}
@@ -117,7 +124,7 @@ export default function App() {
           args={[20, 20]}
           cellColor="#444"
           sectionColor="#555"
-          fadeDistance={25}
+          fadeDistance={80}
           infiniteGrid
         />
 
@@ -130,6 +137,7 @@ export default function App() {
         onPickShape={pickShape}
         onOpenFile={(file) => void openFile(file)}
       />
+      <LensControl focalLength={focalLength} onChange={setFocalLength} />
       {dragging && <div className="drop-overlay">Drop to load the model</div>}
     </>
   )

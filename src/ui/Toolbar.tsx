@@ -13,11 +13,12 @@ export function Toolbar({ model, status, onPickShape, onOpenFile }: Props) {
   const fileInput = useRef<HTMLInputElement>(null)
 
   return (
-    <div className="toolbar">
-      <div className="toolbar-row">
+    <div className="panel toolbar">
+      <div className="panel-row">
         {BASIC_SHAPES.map((shape) => (
           <button
             key={shape}
+            className="shape-button"
             type="button"
             aria-pressed={model.source === 'built-in' && model.name === shape}
             onClick={() => onPickShape(shape)}

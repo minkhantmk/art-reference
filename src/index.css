@@ -14,9 +14,8 @@ body {
   touch-action: none;
 }
 
-.toolbar {
+.panel {
   position: fixed;
-  top: 12px;
   left: 12px;
   display: flex;
   flex-direction: column;
@@ -25,13 +24,40 @@ body {
   font-size: 13px;
 }
 
-.toolbar-row {
+.panel-row {
   display: flex;
   flex-wrap: wrap;
   gap: 4px;
 }
 
-.toolbar button {
+.toolbar {
+  top: 12px;
+}
+
+.lens-control {
+  bottom: 12px;
+}
+
+.lens-control label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.lens-control input[type='range'] {
+  width: 220px;
+}
+
+.lens-label {
+  color: #999;
+}
+
+.lens-value {
+  min-width: 4.5em;
+  font-variant-numeric: tabular-nums;
+}
+
+.panel button {
   /* 36px keeps it tappable on iPad without crowding the laptop view. */
   min-height: 36px;
   padding: 0 12px;
@@ -40,15 +66,18 @@ body {
   background: #383838;
   color: inherit;
   font: inherit;
-  text-transform: capitalize;
   cursor: pointer;
 }
 
-.toolbar button:hover {
+.shape-button {
+  text-transform: capitalize;
+}
+
+.panel button:hover {
   background: #444;
 }
 
-.toolbar button[aria-pressed='true'] {
+.panel button[aria-pressed='true'] {
   border-color: #aaa;
   background: #505050;
 }
