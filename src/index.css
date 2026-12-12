@@ -13,3 +13,64 @@ body {
   overscroll-behavior: none;
   touch-action: none;
 }
+
+.toolbar {
+  position: fixed;
+  top: 12px;
+  left: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-width: calc(100vw - 24px);
+  font-size: 13px;
+}
+
+.toolbar-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.toolbar button {
+  /* 36px keeps it tappable on iPad without crowding the laptop view. */
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid #555;
+  border-radius: 6px;
+  background: #383838;
+  color: inherit;
+  font: inherit;
+  text-transform: capitalize;
+  cursor: pointer;
+}
+
+.toolbar button:hover {
+  background: #444;
+}
+
+.toolbar button[aria-pressed='true'] {
+  border-color: #aaa;
+  background: #505050;
+}
+
+.toolbar-status {
+  color: #999;
+}
+
+.toolbar-error {
+  max-width: 420px;
+  padding: 6px 10px;
+  border-radius: 6px;
+  background: #5a2626;
+}
+
+.drop-overlay {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border: 3px dashed #888;
+  background: rgb(0 0 0 / 0.45);
+  font-size: 20px;
+  pointer-events: none;
+}

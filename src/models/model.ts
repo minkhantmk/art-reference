@@ -1,0 +1,33 @@
+import * as THREE from 'three'
+
+/** What's on the stage: a built-in model or a local model, as a three.js object. */
+export type StageModel = {
+  source: 'built-in' | 'local'
+  name: string
+  root: THREE.Object3D
+}
+
+/** Turns on shadows for every mesh, so any model takes the key light the same way. */
+export function enableShadows(root: THREE.Object3D) {
+  root.traverse((child) => {
+    if (child instanceof THREE.Mesh) {
+      child.castShadow = true
+      child.receiveShadow = true
+    }
+  })
+}
+
+/** Frees the GPU memory of a model that's no longer on the stage. */
+export function disposeModel(root: THREE.Object3D) {
+  root.traverse((child) => {
+    if (!(child instanceof THREE.Mesh)) return
+    child.geometry.dispose()
+    const materials = Array.isArray(child.material) ? child.material : [child.material]
+    for (const material of materials) {
+      for (const value of Object.values(material)) {
+        if (value instanceof THREE.Texture) value.dispose()
+      }
+      material.dispose()
+    }
+  })
+}

@@ -5,8 +5,8 @@ A personal 3D reference viewer for drawing and painting practice. Terms are defi
 ## Status
 
 Updated: 2026-12-12
-Project set up (Vite, React, React Three Fiber, GitHub Pages workflow); it shows one built-in sphere with a key light and fill, and you can orbit around it. Live at https://minkhantmk.github.io/art-reference/ (repo minkhantmk/art-reference, public; deploys from `main` via GitHub Actions).
-Next: build the MVP, starting with loading a GLB by dragging it in.
+MVP step 1 done (not yet checked in a browser by hand): built-in basic shapes (cube, sphere, cylinder, cone, torus) and local GLB models, loaded by dragging them in or with the "Open model…" picker. Every model is fitted to the stage. Live at https://minkhantmk.github.io/art-reference/ (repo minkhantmk/art-reference, public; deploys from `main` via GitHub Actions); this step isn't pushed yet.
+Next: try it with a few real GLBs (a Sketchfab download, a Magic Poser export), then MVP step 2: focal-length slider (orbit, pan and zoom already work).
 
 ## Goals
 
@@ -70,3 +70,7 @@ All must be CC0 or self-made. Basic shapes (cube, sphere, cylinder, cone, torus)
 - 2026-12-12: Sync later is local-first: browser storage stays the main copy (fast, works offline) and the cloud is a copy of it. The most recent edit to a scene wins, which is enough for one person on 2–3 devices.
 - 2026-12-12: Sync provider not chosen yet. Preferred is your own Google Drive app folder: no server to run, stays fully static, uses storage you already have. Every address the site runs on must be registered with Google. Fallback if the Drive code is too painful: Supabase (no server code to write; free projects pause after a week without use and get about 1 GB of file storage). Rejected: running our own server (too much for a one-person tool). Cloudflare R2 plus a Worker is a possibility if storage costs ever matter. Whatever is chosen, the cloud copy must sit behind your sign-in, because the site is public but the models aren't.
 - 2026-12-12: Make the data easy to sync from the first version that saves anything (not the MVP): every scene and model gets a permanent unique ID and an "updated at" time; models are stored separately from scenes and scenes point at a model ID (so changing a scene never re-uploads a model); each model stores a content fingerprint (hash) so the same file is never uploaded twice; the scene format carries a `version` number.
+- 2026-12-12: The MVP has a file picker as well as drag and drop, because you can't drag files in on iPad.
+- 2026-12-12: Every model is scaled so its largest side is 2 units, centred, and set on the ground, so one set of lights, grid and camera works whatever unit the file uses. The fit is applied to a wrapper group; the model's own transforms are left alone.
+- 2026-12-12: No Draco or meshopt decoders for now: drei fetches them from Google's CDN, which would break working offline. If real models need them, bundle the decoder files in `public/` instead.
+- 2026-12-12: Only self-contained files load (.glb, or a .gltf with embedded data); a .gltf with separate texture files fails with a message telling you to export a .glb.

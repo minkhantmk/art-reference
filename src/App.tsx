@@ -1,43 +1,136 @@
 import { Grid, OrbitControls } from '@react-three/drei'
 import { Canvas } from '@react-three/fiber'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { createBasicShape, type BasicShape } from './models/basicShapes'
+import { loadLocalModel } from './models/loadLocalModel'
+import { disposeModel, type StageModel } from './models/model'
+import { fitToStage } from './stage/fitToStage'
+import { Toolbar } from './ui/Toolbar'
 
-// Starting point only: one built-in basic shape, a key light and a fill, and
-// orbit controls. MVP features (GLB loading, clay, value steps, focal length)
-// are listed in PLAN.md.
+// MVP in progress: built-in basic shapes and local GLB models (drag in or
+// pick), a key light and a fill, and orbit controls. The remaining MVP
+// features (focal length, clay, value steps) are listed in PLAN.md.
 export default function App() {
+  const [model, setModel] = useState<StageModel>(() => createBasicShape('sphere'))
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [dragging, setDragging] = useState(false)
+  const fit = useMemo(() => fitToStage(model.root), [model.root])
+
+  // Once a new model is on screen, free the old one's GPU memory. Not an
+  // effect cleanup: StrictMode runs those on mount, on a model still in use.
+  const shown = useRef(model)
+  useEffect(() => {
+    if (shown.current === model) return
+    disposeModel(shown.current.root)
+    shown.current = model
+  }, [model])
+
+  const showModel = useCallback((next: StageModel) => {
+    setModel(next)
+    setError(null)
+  }, [])
+
+  // A newer load replaces an older one that's still parsing.
+  const latestLoad = useRef(0)
+  const openFile = useCallback(
+    async (file: File) => {
+      const load = ++latestLoad.current
+      setLoading(true)
+      setError(null)
+      try {
+        const next = await loadLocalModel(file)
+        if (load === latestLoad.current) showModel(next)
+        else disposeModel(next.root)
+      } catch (err) {
+        if (load === latestLoad.current) setError(err instanceof Error ? err.message : String(err))
+      } finally {
+        if (load === latestLoad.current) setLoading(false)
+      }
+    },
+    [showModel],
+  )
+
+  const pickShape = useCallback(
+    (shape: BasicShape) => {
+      latestLoad.current++ // a shape picked mid-load wins over the load
+      setLoading(false)
+      showModel(createBasicShape(shape))
+    },
+    [showModel],
+  )
+
+  // Drag and drop anywhere on the page.
+  useEffect(() => {
+    const hasFiles = (event: DragEvent) => event.dataTransfer?.types.includes('Files') ?? false
+    const onDragOver = (event: DragEvent) => {
+      if (!hasFiles(event)) return
+      event.preventDefault()
+      setDragging(true)
+    }
+    const onDragLeave = (event: DragEvent) => {
+      // relatedTarget is null only when the drag leaves the window.
+      if (event.relatedTarget === null) setDragging(false)
+    }
+    const onDrop = (event: DragEvent) => {
+      if (!hasFiles(event)) return
+      event.preventDefault()
+      setDragging(false)
+      const file = event.dataTransfer?.files[0]
+      if (file) void openFile(file)
+    }
+    window.addEventListener('dragover', onDragOver)
+    window.addEventListener('dragleave', onDragLeave)
+    window.addEventListener('drop', onDrop)
+    return () => {
+      window.removeEventListener('dragover', onDragOver)
+      window.removeEventListener('dragleave', onDragLeave)
+      window.removeEventListener('drop', onDrop)
+    }
+  }, [openFile])
+
   return (
-    <Canvas shadows camera={{ position: [3, 2, 4], fov: 40 }}>
-      <color attach="background" args={['#2a2a2a']} />
+    <>
+      <Canvas shadows camera={{ position: [3, 2, 4], fov: 40 }}>
+        <color attach="background" args={['#2a2a2a']} />
 
-      {/* Key light: warm, casts the shadows that define the form. */}
-      <directionalLight
-        position={[4, 6, 3]}
-        intensity={2.5}
-        color="#fff1dc"
-        castShadow
-        shadow-mapSize={[2048, 2048]}
+        {/* Key light: warm, casts the shadows that define the form. */}
+        <directionalLight
+          position={[4, 6, 3]}
+          intensity={2.5}
+          color="#fff1dc"
+          castShadow
+          shadow-mapSize={[2048, 2048]}
+        />
+        {/* Fill: weak and cool, lifts the shadow side. */}
+        <hemisphereLight args={['#c9dcff', '#3a3530', 0.4]} />
+
+        <group scale={fit.scale} position={fit.position}>
+          <primitive object={model.root} />
+        </group>
+
+        <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+          <planeGeometry args={[20, 20]} />
+          <shadowMaterial opacity={0.35} />
+        </mesh>
+        <Grid
+          args={[20, 20]}
+          cellColor="#444"
+          sectionColor="#555"
+          fadeDistance={25}
+          infiniteGrid
+        />
+
+        <OrbitControls makeDefault target={[0, fit.height / 2, 0]} />
+      </Canvas>
+
+      <Toolbar
+        model={model}
+        status={{ loading, error }}
+        onPickShape={pickShape}
+        onOpenFile={(file) => void openFile(file)}
       />
-      {/* Fill: weak and cool, lifts the shadow side. */}
-      <hemisphereLight args={['#c9dcff', '#3a3530', 0.4]} />
-
-      <mesh position={[0, 1, 0]} castShadow receiveShadow>
-        <sphereGeometry args={[1, 64, 64]} />
-        <meshStandardMaterial color="#b8b8b8" roughness={0.9} />
-      </mesh>
-
-      <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
-        <planeGeometry args={[20, 20]} />
-        <shadowMaterial opacity={0.35} />
-      </mesh>
-      <Grid
-        args={[20, 20]}
-        cellColor="#444"
-        sectionColor="#555"
-        fadeDistance={25}
-        infiniteGrid
-      />
-
-      <OrbitControls makeDefault target={[0, 1, 0]} />
-    </Canvas>
+      {dragging && <div className="drop-overlay">Drop to load the model</div>}
+    </>
   )
 }
