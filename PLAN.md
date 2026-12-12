@@ -1,0 +1,72 @@
+# Art Reference: plan
+
+A personal 3D reference viewer for drawing and painting practice. Terms are defined in [GLOSSARY.md](GLOSSARY.md); architectural decisions are in [docs/adr/](docs/adr/).
+
+## Status
+
+Updated: 2026-12-12
+Project set up (Vite, React, React Three Fiber, GitHub Pages workflow); it shows one built-in sphere with a key light and fill, and you can orbit around it. Committed locally on `main`; no GitHub remote yet, so not deployed.
+Next: create the GitHub repo, add it as the remote, set Pages → Source to "GitHub Actions", push to `main`. Then build the MVP, starting with loading a GLB by dragging it in.
+
+## Goals
+
+- **Why build it rather than use Sketchfab, PoseMyArt, Magic Poser or Clip Studio:** study modes those tools lack, plus your own models and saved scenes.
+- **Subjects:** figures, heads and portraits, objects and still life.
+- **Devices:** laptop first (mouse and keyboard, shortcuts); usable on iPad; on phone, mainly for viewing.
+
+## Tech
+
+- Vite, React, React Three Fiber and drei; glTF/GLB first, with OBJ and FBX later through loaders.
+- Static site, no backend, hosted anywhere, installable as an offline app (PWA). See [ADR 0001](docs/adr/0001-static-site-no-backend.md).
+- Local models are copied into IndexedDB. See [ADR 0002](docs/adr/0002-local-models-in-browser-storage.md).
+- Camera, light and study mode are also stored in the URL, so a setup can be bookmarked.
+
+## Stages
+
+### MVP: "can I draw from this tonight?"
+The smallest slice to draw from, so real use decides what comes next from v1.
+1. Load a GLB by dragging it in, plus the built-in basic shapes.
+2. Orbit, pan and zoom, with a focal-length slider.
+3. Clay toggle.
+4. One key light you can move, plus a fill.
+5. Value steps: off, 2, 3 or 5.
+6. Deployed to GitHub Pages.
+
+Not in the MVP: saving and storage, presets, overlays, colour, posing, installing as an app (PWA). After it ships, draw from it for a week and note every "I wish it…"; those notes reorder the v1 list below.
+
+### v1: first usable version
+- Load a local model (drag and drop or file picker), orbit, pan, zoom; built-in models.
+- Clay toggle (switch between the model's textures and clay).
+- **Lighting:** movable key light, fill, light presets (Rembrandt, loop, split, rim), shadow softness, light colour and temperature, HDRI environment.
+- **Value modes:** greyscale, value steps (2/3/5), squint blur, silhouette.
+- **Camera and perspective:** focal-length slider, orthographic toggle, camera roll, horizon line, grid, rule-of-thirds overlays, saved views.
+- **Basic colour:** object and material colour; warm light with cool fill.
+- **Posing stage A:** play or scrub the poses and animations already in a loaded model file (e.g. your Mixamo or Magic Poser exports).
+- Save and load scenes in the browser; export and import a scene file.
+
+### Later, in this order
+1. **Posing B:** built-in mannequin plus the pose list.
+2. **Timed drills:** random angle and light every N seconds, mirror flip, PNG export.
+3. **Compare with my drawing:** load a photo of your drawing and overlay or flip it against the view.
+4. **Colour v2:** eyedropper with hue, saturation and value readout; limited-palette mapping (e.g. Zorn); colour temperature view.
+5. **Posing C+E:** click and rotate joints (FK) with joint limits; save your own poses into the pose list.
+6. **Posing D (maybe):** drag hands and feet into place (IK).
+- Optional cloud sync, whenever it's needed.
+
+## Built-in models
+
+All must be CC0 or self-made. Basic shapes (cube, sphere, cylinder, cone, torus) are generated in code. The planar head, skull and unposed mannequin are added as suitable assets are found; they don't block v1.
+
+## Decisions
+
+- 2026-12-12: Personal project; notes live in this folder, not in the work notes repo.
+- 2026-12-12: Posing is staged A → B → C+E → D (maybe), so lighting, values and camera aren't held up by posing work.
+- 2026-12-12: The planar head is a generic one, not a copy of the commercial Asaro head.
+- 2026-12-12: Built-in mannequin must be CC0 (e.g. Quaternius) or self-made; Mixamo files can't be redistributed, but you can load them yourself as local models.
+- 2026-12-12: Colour is split: basic colour in v1, the analysis tools in v2.
+- 2026-12-12: Timed drills were deliberately left out of v1 and come after the pose list.
+- 2026-12-12: Claude commits in this repo (it's personal), but never pushes without asking.
+- 2026-12-12: Build the MVP first instead of planning further: the remaining unknowns (how useful it is while drawing, iPad performance, real model sizes) can only be answered by using it. Value steps are in the MVP on purpose, because they're the hard part technically.
+- 2026-12-12: Sync later is local-first: browser storage stays the main copy (fast, works offline) and the cloud is a copy of it. The most recent edit to a scene wins, which is enough for one person on 2–3 devices.
+- 2026-12-12: Sync provider not chosen yet. Preferred is your own Google Drive app folder: no server to run, stays fully static, uses storage you already have. Every address the site runs on must be registered with Google. Fallback if the Drive code is too painful: Supabase (no server code to write; free projects pause after a week without use and get about 1 GB of file storage). Rejected: running our own server (too much for a one-person tool). Cloudflare R2 plus a Worker is a possibility if storage costs ever matter. Whatever is chosen, the cloud copy must sit behind your sign-in, because the site is public but the models aren't.
+- 2026-12-12: Make the data easy to sync from the first version that saves anything (not the MVP): every scene and model gets a permanent unique ID and an "updated at" time; models are stored separately from scenes and scenes point at a model ID (so changing a scene never re-uploads a model); each model stores a content fingerprint (hash) so the same file is never uploaded twice; the scene format carries a `version` number.
