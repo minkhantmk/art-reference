@@ -1,8 +1,11 @@
 import * as THREE from 'three'
 
-/** Value steps: 0 is off; otherwise the number of flat lightness groups. */
-export const VALUE_STEPS = [0, 2, 3, 5] as const
-export type ValueSteps = (typeof VALUE_STEPS)[number]
+/**
+ * Value mode: off, smooth greyscale, or that many flat value steps
+ * (2 is notan). See GLOSSARY.md.
+ */
+export const VALUE_MODES = ['off', 'grey', 2, 3, 5] as const
+export type ValueMode = (typeof VALUE_MODES)[number]
 
 /**
  * In 2 steps (notan), the lightness (L*, 0–100) where black flips to white.
@@ -11,29 +14,38 @@ export type ValueSteps = (typeof VALUE_STEPS)[number]
  */
 export const NOTAN_THRESHOLD_DEFAULT = 50
 
-export function nextValueSteps(current: ValueSteps): ValueSteps {
-  return VALUE_STEPS[(VALUE_STEPS.indexOf(current) + 1) % VALUE_STEPS.length]
+export function nextValueMode(current: ValueMode): ValueMode {
+  return VALUE_MODES[(VALUE_MODES.indexOf(current) + 1) % VALUE_MODES.length]
 }
 
+/** The shader's `steps` uniform: 0 passes colour through, 1 is smooth grey. */
+export function stepsUniform(mode: ValueMode): number {
+  return mode === 'off' ? 0 : mode === 'grey' ? 1 : mode
+}
+
+/** The normal background, sRGB 0–1 (matches the canvas's own background). */
+export const NORMAL_BACKGROUND = [0x2a / 255, 0x2a / 255, 0x2a / 255] as const
+
 /**
- * The background while value steps are on: a muted blue that no grey step can
- * match, so the model's silhouette always reads against it. sRGB, 0–1.
+ * The background in any value mode: a muted blue that no grey can match, so
+ * the model's silhouette always reads against it. sRGB, 0–1.
  */
 export const VALUE_BACKGROUND = [0x46 / 255, 0x61 / 255, 0x7d / 255] as const
 
 /**
- * Groups each pixel's lightness into `steps` flat bands. It runs after the
- * output pass, so it sees the same display-ready colours you'd see without
- * it. Lightness is CIELAB L* (0–100), so equal bands look evenly spaced, and
- * each band is drawn as its point on a black-to-white value scale (2 steps:
- * black and white; 5 steps: 0, 25, 50, 75, 100).
+ * Shows each pixel's lightness: smooth (steps 1) or grouped into `steps` flat
+ * bands. It runs after the output pass, so it sees the same display-ready
+ * colours you'd see without it. Lightness is CIELAB L* (0–100), so equal
+ * bands look evenly spaced, and each band is drawn as its point on a
+ * black-to-white value scale (2 steps: black and white; 5 steps: 0, 25, 50,
+ * 75, 100). With steps 0 the colour passes through untouched (squint alone).
  *
  * The scene is rendered onto a transparent background, so alpha says how much
  * of a pixel is model. Empty pixels show the background colour, edges blend
  * into it, and floor shadows (black at partial alpha) darken it.
  */
-export const valueStepsShader = {
-  name: 'ValueStepsShader',
+export const valueShader = {
+  name: 'ValueShader',
   uniforms: {
     tDiffuse: { value: null },
     steps: { value: 2 },
@@ -72,14 +84,17 @@ export const valueStepsShader = {
       float coverage = clamp(source.a, 0.0, 1.0);
       // Edge pixels were blended with the transparent clear; undo that first.
       vec3 srgb = coverage > 0.001 ? clamp(source.rgb / coverage, 0.0, 1.0) : vec3(0.0);
-      float y = dot(vec3(toLinear(srgb.r), toLinear(srgb.g), toLinear(srgb.b)),
-                    vec3(0.2126, 0.7152, 0.0722));
-      float l = lightness(y);
-      float band = steps == 2.0
-        ? step(threshold, l)
-        : min(floor(l / 100.0 * steps), steps - 1.0);
-      float grey = toSrgb(luminance(band / (steps - 1.0) * 100.0));
-      gl_FragColor = vec4(mix(background, vec3(grey), coverage), 1.0);
+      vec3 shown = srgb;
+      if (steps > 0.5) {
+        float y = dot(vec3(toLinear(srgb.r), toLinear(srgb.g), toLinear(srgb.b)),
+                      vec3(0.2126, 0.7152, 0.0722));
+        float l = lightness(y);
+        float band = steps < 1.5 ? l
+          : steps == 2.0 ? step(threshold, l) * 100.0
+          : min(floor(l / 100.0 * steps), steps - 1.0) / (steps - 1.0) * 100.0;
+        shown = vec3(toSrgb(luminance(band)));
+      }
+      gl_FragColor = vec4(mix(background, shown, coverage), 1.0);
     }
   `,
 }

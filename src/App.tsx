@@ -10,8 +10,8 @@ import { fitToStage } from './stage/fitToStage'
 import { KEY_LIGHT_DEFAULT, toVector } from './stage/keyLight'
 import { Lens } from './stage/Lens'
 import { TrackCameraOrientation } from './stage/TrackCameraOrientation'
-import { NOTAN_THRESHOLD_DEFAULT, nextValueSteps, type ValueSteps } from './stage/valueSteps'
-import { ValueStepsEffect } from './stage/ValueStepsEffect'
+import { StudyEffect } from './stage/StudyEffect'
+import { NOTAN_THRESHOLD_DEFAULT, nextValueMode, type ValueMode } from './stage/valueMode'
 import { FOCAL_LENGTH } from './stage/focalLength'
 import { FindModels } from './ui/FindModels'
 import { Toolbar } from './ui/Toolbar'
@@ -19,7 +19,8 @@ import { ViewPanel } from './ui/ViewPanel'
 
 // MVP in progress: built-in basic shapes, local GLB models (drag in or pick)
 // and Poly Haven models (Find models…), a key light and a fill, orbit controls,
-// a focal-length slider, the clay toggle, a movable key light and value steps.
+// a focal-length slider, the clay toggle, a movable key light, value modes,
+// squint and mirror.
 export default function App() {
   const [model, setModel] = useState<StageModel>(() => createBasicShape('sphere'))
   const [loading, setLoading] = useState(false)
@@ -32,8 +33,10 @@ export default function App() {
   const [clay, setClayOn] = useState(false)
   // Fixed to the world and kept across models, like a studio light.
   const [keyLight, setKeyLight] = useState(KEY_LIGHT_DEFAULT)
-  // Also kept across models. 0 is off.
-  const [valueSteps, setValueSteps] = useState<ValueSteps>(0)
+  // Also kept across models.
+  const [valueMode, setValueMode] = useState<ValueMode>('off')
+  // Blurs the view like half-closed eyes (Q), on top of any value mode.
+  const [squint, setSquint] = useState(false)
   const [notanThreshold, setNotanThreshold] = useState(NOTAN_THRESHOLD_DEFAULT)
   // Mirrors the picture left to right (M), to match a canvas you've flipped.
   const [mirrored, setMirrored] = useState(false)
@@ -52,8 +55,8 @@ export default function App() {
   // Before paint, so a new model never flashes its own textures while clay is on.
   useLayoutEffect(() => setClay(model.root, clay), [model.root, clay])
 
-  // C toggles clay, V cycles value steps and M mirrors the view, unless
-  // you're typing (e.g. searching in Find models).
+  // C toggles clay, V cycles value modes, Q squints and M mirrors the view,
+  // unless you're typing (e.g. searching in Find models).
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.metaKey || event.ctrlKey || event.altKey) return
@@ -62,7 +65,8 @@ export default function App() {
       if (target.closest('input, textarea, select, dialog, [contenteditable="true"]')) return
       const key = event.key.toLowerCase()
       if (key === 'c') setClayOn((on) => !on)
-      if (key === 'v') setValueSteps(nextValueSteps)
+      if (key === 'v') setValueMode(nextValueMode)
+      if (key === 'q') setSquint((on) => !on)
       if (key === 'm') setMirrored((on) => !on)
     }
     window.addEventListener('keydown', onKeyDown)
@@ -173,8 +177,8 @@ export default function App() {
           <planeGeometry args={[20, 20]} />
           <shadowMaterial opacity={0.35} />
         </mesh>
-        {/* Hidden in value steps: its lines would show up as stray bands. */}
-        {valueSteps === 0 && (
+        {/* Hidden in value modes: its lines would show up as stray bands. */}
+        {valueMode === 'off' && (
           <Grid
             args={[20, 20]}
             cellColor="#444"
@@ -183,7 +187,9 @@ export default function App() {
             infiniteGrid
           />
         )}
-        {valueSteps > 0 && <ValueStepsEffect steps={valueSteps} threshold={notanThreshold} />}
+        {(valueMode !== 'off' || squint) && (
+          <StudyEffect valueMode={valueMode} threshold={notanThreshold} squint={squint} />
+        )}
 
         <OrbitControls makeDefault target={[0, fit.height / 2, 0]} />
       </Canvas>
@@ -202,8 +208,10 @@ export default function App() {
         onClayChange={setClayOn}
         keyLight={keyLight}
         onKeyLightChange={setKeyLight}
-        valueSteps={valueSteps}
-        onValueStepsChange={setValueSteps}
+        valueMode={valueMode}
+        onValueModeChange={setValueMode}
+        squint={squint}
+        onSquintChange={setSquint}
         notanThreshold={notanThreshold}
         onNotanThresholdChange={setNotanThreshold}
         mirrored={mirrored}

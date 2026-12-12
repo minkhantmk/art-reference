@@ -54,6 +54,10 @@ _Avoid_: Grayscale filter, B&W mode
 The number of flat lightness groups a value mode shows, e.g. 2 (notan), 3 or 5.
 _Avoid_: Levels, bands, posterize count
 
+**Squint**:
+A blur over the view, like half-closed eyes, that hides detail so the big masses read. It combines with any value mode.
+_Avoid_: Blur mode, soften
+
 **Clay**:
 The neutral matte grey surface that replaces a model's own textures.
 _Avoid_: Matcap, plain material, untextured

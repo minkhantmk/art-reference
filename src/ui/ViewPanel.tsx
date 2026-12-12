@@ -1,5 +1,5 @@
 import type { KeyLightDirection } from '../stage/keyLight'
-import { NOTAN_THRESHOLD_DEFAULT, VALUE_STEPS, type ValueSteps } from '../stage/valueSteps'
+import { NOTAN_THRESHOLD_DEFAULT, VALUE_MODES, type ValueMode } from '../stage/valueMode'
 import { LensControl } from './LensControl'
 import { LightBall } from './LightBall'
 
@@ -10,19 +10,21 @@ type Props = {
   onClayChange: (on: boolean) => void
   keyLight: KeyLightDirection
   onKeyLightChange: (light: KeyLightDirection) => void
-  valueSteps: ValueSteps
-  onValueStepsChange: (steps: ValueSteps) => void
+  valueMode: ValueMode
+  onValueModeChange: (mode: ValueMode) => void
+  squint: boolean
+  onSquintChange: (on: boolean) => void
   notanThreshold: number
   onNotanThresholdChange: (threshold: number) => void
   mirrored: boolean
   onMirroredChange: (on: boolean) => void
 }
 
-/** How the model is viewed: key light, lens, surface and value steps. */
+/** How the model is viewed: key light, lens, surface and study modes. */
 export function ViewPanel(props: Props) {
   const { focalLength, onFocalLengthChange, clay, onClayChange, keyLight, onKeyLightChange } = props
-  const { valueSteps, onValueStepsChange, notanThreshold, onNotanThresholdChange } = props
-  const { mirrored, onMirroredChange } = props
+  const { valueMode, onValueModeChange, notanThreshold, onNotanThresholdChange } = props
+  const { squint, onSquintChange, mirrored, onMirroredChange } = props
   return (
     <div className="panel view-panel">
       <LightBall light={keyLight} onChange={onKeyLightChange} mirrored={mirrored} />
@@ -45,21 +47,29 @@ export function ViewPanel(props: Props) {
           Mirror
         </button>
       </div>
-      <div className="panel-row value-steps" role="group" aria-label="Value steps (V)">
+      <div className="panel-row value-steps" role="group" aria-label="Value mode (V)">
         <span className="lens-label">Values</span>
-        {VALUE_STEPS.map((steps) => (
+        {VALUE_MODES.map((mode) => (
           <button
-            key={steps}
+            key={mode}
             type="button"
-            aria-pressed={valueSteps === steps}
-            title="Group the image into flat value steps (V cycles)"
-            onClick={() => onValueStepsChange(steps)}
+            aria-pressed={valueMode === mode}
+            title={VALUE_MODE_TITLES[typeof mode === 'number' ? 'steps' : mode]}
+            onClick={() => onValueModeChange(mode)}
           >
-            {steps === 0 ? 'Off' : steps}
+            {mode === 'off' ? 'Off' : mode === 'grey' ? 'Grey' : mode}
           </button>
         ))}
+        <button
+          type="button"
+          aria-pressed={squint}
+          title="Blur the view like half-closed eyes, to see the big masses (Q)"
+          onClick={() => onSquintChange(!squint)}
+        >
+          Squint
+        </button>
       </div>
-      {valueSteps === 2 && (
+      {valueMode === 2 && (
         <label className="threshold-control">
           <span className="lens-label">Threshold</span>
           <input
@@ -77,4 +87,10 @@ export function ViewPanel(props: Props) {
       )}
     </div>
   )
+}
+
+const VALUE_MODE_TITLES = {
+  off: 'Show the model in colour (V cycles value modes)',
+  grey: 'Show only lightness, as smooth greyscale (V cycles value modes)',
+  steps: 'Group the image into flat value steps (V cycles value modes)',
 }

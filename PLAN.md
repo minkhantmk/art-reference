@@ -5,8 +5,8 @@ A personal 3D reference viewer for drawing and painting practice. Terms are defi
 ## Status
 
 Updated: 2026-12-13
-MVP feature-complete (steps 1–6) plus the Poly Haven "Find models…" dialog and mirror flip (M); all pushed and deployed, none of it checked in a browser by hand yet.
-Next: the rest of the agreed batch, in order: value modes (Grey + Squint), light presets and shadow softness, the built-in figure with Posing A (waiting on the two Quaternius zips in ~/Downloads), then saving the state. Then the browser check on laptop and iPad, and a week of drawing from it.
+MVP feature-complete (steps 1–6) plus the Poly Haven "Find models…" dialog, mirror flip (M), and value modes Off / Grey / 2 / 3 / 5 (V) with Squint (Q); all pushed and deployed, none of it checked in a browser by hand yet.
+Next: the rest of the agreed batch, in order: light presets and shadow softness, the built-in figure with Posing A (waiting on the two Quaternius zips in ~/Downloads), then saving the state. Then the browser check on laptop and iPad, and a week of drawing from it.
 
 ## Goals
 
@@ -103,3 +103,5 @@ All must be CC0 or self-made. Basic shapes (cube, sphere, cylinder, cone, torus)
 - 2026-12-13: Value modes become one row, Off / Grey / 2 / 3 / 5 (V cycles), plus a Squint toggle that blurs on top of any of them. Silhouette is left out for now: not useful enough.
 - 2026-12-13: Local models are all kept in IndexedDB, with a Recent list to reopen or delete them; nothing is pruned automatically, because saved scenes will point at model IDs.
 - 2026-12-13: The built-in figure is a Quaternius Universal Base Character (CC0, Standard tier) with the Universal Animation Library's free animations (CC0, same rig) baked into one GLB in `public/`. itch.io's download can't be scripted, so the zips are downloaded by hand.
+- 2026-12-13: Squint is a separable Gaussian blur before the value filter, with sigma 0.8% of the view's height, so it looks the same on any screen. The blur runs on the image with its alpha, so the silhouette softens into the background; with value steps on, the bands stay crisp inside a soft outline (blurred, then stepped). Squint alone keeps the normal background and grid.
+- 2026-12-13: Headless Chrome screenshots (puppeteer-core in the session scratchpad, against the dev server) are good enough to check shader output by eye; they don't replace the laptop and iPad check.
