@@ -38,6 +38,26 @@ body {
   bottom: 12px;
 }
 
+.light-ball {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.light-ball canvas {
+  cursor: grab;
+  border-radius: 50%;
+}
+
+.light-ball canvas:focus-visible {
+  outline: 2px solid #aaa;
+}
+
+.light-ball-readout {
+  color: #999;
+  font-variant-numeric: tabular-nums;
+}
+
 .lens-control {
   display: flex;
   flex-direction: column;

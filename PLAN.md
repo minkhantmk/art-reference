@@ -5,8 +5,8 @@ A personal 3D reference viewer for drawing and painting practice. Terms are defi
 ## Status
 
 Updated: 2026-12-13
-MVP steps 1, 2, 3 and 6 done, plus an unplanned extra: a "Find models…" dialog that browses Poly Haven (CC0) and loads a model with one tap. Everything is pushed and deployed; none of it has been checked in a browser by hand yet. Built-in basic shapes, local GLB models (Draco and meshopt supported, drag in or "Open model…"), orbit, pan and zoom, a focal-length slider (14–200 mm, quick picks 24/50/85) that dollies the camera so only the perspective changes, and a clay toggle (button or C). Live at https://minkhantmk.github.io/art-reference/ (repo minkhantmk/art-reference, public; deploys from `main` via GitHub Actions).
-Next: in a browser, try a few Poly Haven models (including a plant, for clay cut-outs) and some local GLBs, and check the dialog scrolls on iPad. Then MVP step 4: movable key light.
+MVP steps 1–4 and 6 done, plus an unplanned extra: a "Find models…" dialog that browses Poly Haven (CC0) and loads a model with one tap. Everything is pushed and deployed; none of it has been checked in a browser by hand yet. Built-in basic shapes, local GLB models (Draco and meshopt supported, drag in or "Open model…"), orbit, pan and zoom, a focal-length slider (14–200 mm, quick picks 24/50/85) with dolly zoom, a clay toggle (button or C), and a movable key light set with the light ball in the view panel (the fill is fixed).
+Next: in a browser, try the light ball with a mouse and on iPad (including dragging into the ring for back light), a few Poly Haven models and some local GLBs. Then MVP step 5: value steps (off, 2, 3, 5), the last MVP feature.
 
 ## Goals
 
@@ -88,3 +88,6 @@ All must be CC0 or self-made. Basic shapes (cube, sphere, cylinder, cone, torus)
 - 2026-12-13: Clay stays on when you switch models, like the lens, and C toggles it. It's applied before paint, so a new model never flashes its own textures. Basic shapes are made of clay already, so the toggle doesn't change them.
 - 2026-12-13: The lens and clay controls sit together in the bottom view panel; value steps will go there too. The top toolbar is only for picking models.
 - 2026-12-13: Claude pushes to `main` automatically after each finished step once build and lint pass (this replaces the 2026-12-12 "never pushes without asking"). It still asks when a push is rejected (never merges, rebases or force-pushes past another session's work) and before changing the deploy setup. The live site is effectively a test site.
+- 2026-12-13: The key light is fixed to the world, not the camera, so orbiting walks you around a lit model as in a studio. It stays a directional light, and is kept across models.
+- 2026-12-13: The key light is moved with a light ball (chosen over two sliders or dragging in the 3D view). The ball shows the light as the camera sees it, so the highlight lands where you drag. Inside the ball is the half facing you; the dashed ring around it is the half behind the model (rim and back light). Any direction is allowed, including from below. Double-click resets; arrow keys nudge by 5°.
+- 2026-12-13: Camera orientation reaches the light ball through a small store, not React state, so orbiting doesn't re-render the app every frame.

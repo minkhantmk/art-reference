@@ -7,7 +7,9 @@ import { loadLocalModel } from './models/loadLocalModel'
 import { disposeModel, type StageModel } from './models/model'
 import { loadPolyHavenModel } from './models/polyHaven'
 import { fitToStage } from './stage/fitToStage'
+import { KEY_LIGHT_DEFAULT, toVector } from './stage/keyLight'
 import { Lens } from './stage/Lens'
+import { TrackCameraOrientation } from './stage/TrackCameraOrientation'
 import { FOCAL_LENGTH } from './stage/focalLength'
 import { FindModels } from './ui/FindModels'
 import { Toolbar } from './ui/Toolbar'
@@ -15,8 +17,8 @@ import { ViewPanel } from './ui/ViewPanel'
 
 // MVP in progress: built-in basic shapes, local GLB models (drag in or pick)
 // and Poly Haven models (Find models…), a key light and a fill, orbit controls,
-// a focal-length slider and the clay toggle. The remaining MVP features
-// (movable key light, value steps) are listed in PLAN.md.
+// a focal-length slider, the clay toggle and a movable key light. The
+// remaining MVP feature (value steps) is listed in PLAN.md.
 export default function App() {
   const [model, setModel] = useState<StageModel>(() => createBasicShape('sphere'))
   const [loading, setLoading] = useState(false)
@@ -27,6 +29,9 @@ export default function App() {
   const [focalLength, setFocalLength] = useState(FOCAL_LENGTH.initial)
   // Also kept across models: switching models while studying form stays in clay.
   const [clay, setClayOn] = useState(false)
+  // Fixed to the world and kept across models, like a studio light.
+  const [keyLight, setKeyLight] = useState(KEY_LIGHT_DEFAULT)
+  const keyLightPosition = useMemo(() => toVector(keyLight).multiplyScalar(10), [keyLight])
   const fit = useMemo(() => fitToStage(model.root), [model.root])
 
   // Once a new model is on screen, free the old one's GPU memory. Not an
@@ -122,11 +127,14 @@ export default function App() {
       {/* Far enough back that a fitted model fills about 60% of a 50 mm frame. */}
       <Canvas shadows camera={{ position: [4.2, 2.5, 5.6] }}>
         <Lens focalLength={focalLength} />
+        <TrackCameraOrientation />
         <color attach="background" args={['#2a2a2a']} />
 
-        {/* Key light: warm, casts the shadows that define the form. */}
+        {/* Key light: warm, casts the shadows that define the form. Aimed at the
+            origin; the normal bias stops shadow speckles when it rakes low. */}
         <directionalLight
-          position={[4, 6, 3]}
+          position={keyLightPosition}
+          shadow-normalBias={0.02}
           intensity={2.5}
           color="#fff1dc"
           castShadow
@@ -166,6 +174,8 @@ export default function App() {
         onFocalLengthChange={setFocalLength}
         clay={clay}
         onClayChange={setClayOn}
+        keyLight={keyLight}
+        onKeyLightChange={setKeyLight}
       />
       {findingModels && (
         <FindModels
