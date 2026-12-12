@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { pickableJoint, type Pose } from './figurePose'
 import { createGltfLoader } from './gltfLoader'
 import { enableShadows, type StageModel } from './model'
 
@@ -10,8 +11,21 @@ export type BodyShape = { sex: number; muscle: number; weight: number }
 export const BODY_SLIDERS = ['sex', 'muscle', 'weight'] as const
 export const DEFAULT_BODY: BodyShape = { sex: 0.5, muscle: 0.5, weight: 0.5 }
 
-/** Reshapes the figure's mesh and skeleton for new slider values. */
-export type FigureBody = { setShape(shape: BodyShape): void }
+/** The loaded figure's body and skeleton. */
+export type FigureRig = {
+  /** Reshapes the mesh and moves the joints for new slider values. */
+  setShape(shape: BodyShape): void
+  setPose(pose: Pose): void
+  /** The pose the bones are in now, e.g. after dragging a joint's rings. */
+  readPose(): Pose
+  /** The joint a click on this triangle picks: the bone with most skin weight on it. */
+  jointAt(face: { a: number; b: number; c: number }): string | null
+  bone(name: string): THREE.Bone | undefined
+  /** The pose with one side's joints copied onto the other, mirrored across the body's centre. */
+  mirrorPose(pose: Pose, from: 'l' | 'r'): Pose
+  /** Puts the lowest point of the body back on the floor, e.g. while a joint is dragged. */
+  ground(): void
+}
 
 type Level = 'min' | 'average' | 'max'
 type TargetInfo = { name: string; kind: 'gender' | 'universal'; gender: 'female' | 'male'; muscle?: Level; weight?: Level }
@@ -41,7 +55,7 @@ export async function loadFigure(signal?: AbortSignal): Promise<StageModel> {
     root: gltf.scene,
     animations: [],
     ref: { kind: 'built-in', name: 'figure' },
-    body: createFigureBody(mesh),
+    figure: createFigureRig(mesh),
   }
 }
 
@@ -68,7 +82,7 @@ function targetWeights(targets: TargetInfo[], { sex, muscle, weight }: BodyShape
  * the skin is rebound to them, so the skeleton fits whatever body is showing.
  * The body files are measured from the floor, so the feet stay on the ground.
  */
-function createFigureBody(mesh: THREE.SkinnedMesh): FigureBody {
+function createFigureRig(mesh: THREE.SkinnedMesh): FigureRig {
   const data = mesh.userData.makehuman as FigureData | undefined
   const geometry = mesh.geometry
   const morphs = geometry.morphAttributes.position
@@ -104,8 +118,98 @@ function createFigureBody(mesh: THREE.SkinnedMesh): FigureBody {
   const local = new THREE.Vector3()
   const inverseParent = new THREE.Quaternion()
   const one = new THREE.Vector3(1, 1, 1)
+  const byName = new Map(bones.map((bone) => [bone.name, bone]))
+  const root = parents.indexOf(-1)
+  // Rest rotations, local to each parent; a pose is a rotation on top of these.
+  const restLocal = bones.map((bone) => bone.quaternion.clone())
+  // Where the soles are in the rest pose. The body files are measured from the
+  // floor, so this holds for every body.
+  let floor = Infinity
+  for (let i = 1; i < base.length; i += 3) floor = Math.min(floor, base[i])
+
+  const skinIndex = geometry.getAttribute('skinIndex')
+  const skinWeight = geometry.getAttribute('skinWeight')
+  const vertex = new THREE.Vector3()
+  const turn = new THREE.Quaternion()
+  const euler = new THREE.Euler()
+  const degrees = Math.PI / 180
+
+  function ground() {
+    mesh.parent?.updateWorldMatrix(true, true)
+    const box = new THREE.Box3()
+    for (let i = 0; i < position.count; i++) box.expandByPoint(mesh.getVertexPosition(i, vertex))
+    const lift = floor - box.min.y
+    bones[root].position.y += lift
+    // Also refresh the bounds clicks are tested against, which posing changes.
+    box.translate(new THREE.Vector3(0, lift, 0))
+    mesh.boundingBox = box
+    mesh.boundingSphere = box.getBoundingSphere(new THREE.Sphere())
+  }
 
   return {
+    ground,
+
+    bone: (name) => byName.get(name),
+
+    mirrorPose(pose, from) {
+      const to = from === 'l' ? 'r' : 'l'
+      const next: Pose = {}
+      for (const [name, angles] of Object.entries(pose)) if (!name.endsWith(`_${to}`)) next[name] = angles
+      const index = new Map(bones.map((bone, i) => [bone.name, i]))
+      for (const [name, angles] of Object.entries(pose)) {
+        if (!name.endsWith(`_${from}`)) continue
+        const target = name.slice(0, -1) + to
+        const a = index.get(name)
+        const b = index.get(target)
+        if (a === undefined || b === undefined) continue
+        // The turn in the figure's frame, reflected across its centre plane
+        // (x to -x), then expressed in the other bone's own axes.
+        euler.set(angles[0] * degrees, angles[1] * degrees, angles[2] * degrees, 'XYZ')
+        const world = rest[a].rotation.clone().multiply(turn.setFromEuler(euler)).multiply(rest[a].rotation.clone().invert())
+        world.set(world.x, -world.y, -world.z, world.w)
+        const local = rest[b].rotation.clone().invert().multiply(world).multiply(rest[b].rotation)
+        euler.setFromQuaternion(local, 'XYZ')
+        const mirrored = [euler.x, euler.y, euler.z].map((v) => Math.round(v / degrees) || 0) as [number, number, number]
+        if (mirrored.some((v) => v !== 0)) next[target] = mirrored
+      }
+      return next
+    },
+
+    setPose(pose) {
+      bones.forEach((bone, i) => {
+        const angles = pose[bone.name]
+        bone.quaternion.copy(restLocal[i])
+        if (angles) {
+          euler.set(angles[0] * degrees, angles[1] * degrees, angles[2] * degrees, 'XYZ')
+          bone.quaternion.multiply(turn.setFromEuler(euler))
+        }
+      })
+      ground()
+    },
+
+    readPose() {
+      const pose: Pose = {}
+      bones.forEach((bone, i) => {
+        turn.copy(restLocal[i]).invert().multiply(bone.quaternion)
+        euler.setFromQuaternion(turn, 'XYZ')
+        const angles = [euler.x, euler.y, euler.z].map((a) => Math.round(a / degrees) || 0) as [number, number, number]
+        if (angles.some((a) => a !== 0)) pose[bone.name] = angles
+      })
+      return pose
+    },
+
+    jointAt(face) {
+      const totals = new Map<number, number>()
+      for (const v of [face.a, face.b, face.c]) {
+        for (let k = 0; k < 4; k++) {
+          const b = skinIndex.getComponent(v, k)
+          totals.set(b, (totals.get(b) ?? 0) + skinWeight.getComponent(v, k))
+        }
+      }
+      const [best] = [...totals].sort((x, y) => y[1] - x[1])
+      return best ? pickableJoint(bones[best[0]].name) : null
+    },
+
     setShape(shape) {
       const change = targetWeights(data.targets, shape).map((w, k) => w - defaultWeights[k])
       const array = position.array as Float32Array
@@ -139,6 +243,7 @@ function createFigureBody(mesh: THREE.SkinnedMesh): FigureBody {
           bone.position.copy(local.subVectors(heads[i], heads[parent]).applyQuaternion(inverseParent))
         }
       })
+      ground()
     },
   }
 }

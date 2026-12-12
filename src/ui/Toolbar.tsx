@@ -74,7 +74,7 @@ export function Toolbar(props: Props) {
             ? model.name
             : model.source === 'poly-haven'
               ? `${model.name} (Poly Haven, CC0)`
-            : model.body
+            : model.figure
               ? 'Figure (MakeHuman, CC0)'
               : 'Drop a .glb file anywhere to load it'}
       </div>

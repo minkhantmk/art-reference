@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { allMaterials } from './clay'
 import type { ViewState } from '../state/viewState'
-import type { FigureBody } from './figure'
+import type { FigureRig } from './figure'
 import type { ModelRef } from './modelRef'
 
 /** What's on the stage: a built-in, local or Poly Haven model, as a three.js object. */
@@ -13,8 +13,8 @@ export type StageModel = {
   animations: THREE.AnimationClip[]
   /** How to load it again after a reload; null if it can't be (e.g. storage failed). */
   ref: ModelRef | null
-  /** The built-in figure's body sliders; only the figure has them. */
-  body?: FigureBody
+  /** The built-in figure's body sliders and skeleton; only the figure has them. */
+  figure?: FigureRig
   /** Shown once it's on stage, e.g. it loaded but couldn't be stored. */
   warning?: string
   /** For the model reopened after a reload: the camera and pose it was left with. */

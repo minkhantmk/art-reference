@@ -12,6 +12,7 @@ import type { ModelRef } from './models/modelRef'
 import { loadPolyHavenModel } from './models/polyHaven'
 import { fitToStage } from './stage/fitToStage'
 import { FrameModel } from './stage/FrameModel'
+import { PoseGizmo } from './stage/PoseGizmo'
 import { shadowRadius, toVector } from './stage/keyLight'
 import { Lens } from './stage/Lens'
 import { RunAnimation } from './stage/RunAnimation'
@@ -22,6 +23,7 @@ import { readStartingView, writeView, type ViewState } from './state/viewState'
 import { deleteLocalModel, listLocalModels, type LocalModelRecord } from './storage/localModels'
 import { AnimationControls } from './ui/AnimationControls'
 import { FigureControls } from './ui/FigureControls'
+import { PoseControls } from './ui/PoseControls'
 import { FindModels } from './ui/FindModels'
 import { Toolbar } from './ui/Toolbar'
 import { ViewPanel } from './ui/ViewPanel'
@@ -62,6 +64,13 @@ export default function App() {
   const [background, setBackground] = useState(start.view.background)
   // The figure's body sliders, kept while other models are on stage.
   const [body, setBody] = useState(start.view.body)
+  // The figure's pose, also kept while other models are on stage.
+  const [pose, setPose] = useState(start.view.pose)
+  // The joint whose rotation rings are showing.
+  const [joint, setJoint] = useState<string | null>(null)
+  // Set while a ring is dragged, so letting go doesn't count as a click on
+  // empty space (which hides the rings).
+  const draggingRing = useRef(false)
   // Local models kept in this browser, most recently opened first.
   const [recent, setRecent] = useState<LocalModelRecord[]>([])
   const keyLightPosition = useMemo(() => toVector(keyLight).multiplyScalar(10), [keyLight])
@@ -86,8 +95,15 @@ export default function App() {
 
   // Before paint, so a new model never flashes its own textures while clay is on.
   useLayoutEffect(() => setClay(model.root, clay), [model.root, clay])
-  // Also before paint, so the figure never flashes its default body.
-  useLayoutEffect(() => model.body?.setShape(body), [model.body, body])
+  // Also before paint, so the figure never flashes its default body or pose.
+  useLayoutEffect(() => model.figure?.setShape(body), [model.figure, body])
+  useLayoutEffect(() => model.figure?.setPose(pose), [model.figure, body, pose])
+  // A new model has no joint picked.
+  const [jointModel, setJointModel] = useState(model)
+  if (jointModel !== model) {
+    setJointModel(model)
+    setJoint(null)
+  }
 
   // C toggles clay, V cycles value modes, Q squints, M mirrors the view and
   // Space plays the animation, unless you're typing (e.g. searching in Find
@@ -110,6 +126,7 @@ export default function App() {
       if (key === 'v') setValueMode(nextValueMode)
       if (key === 'q') setSquint((on) => !on)
       if (key === 'm') setMirrored((on) => !on)
+      if (key === 'escape') setJoint(null)
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
@@ -218,6 +235,7 @@ export default function App() {
         mirrored,
         background,
         body,
+        pose,
         animation: clips.length > 0 ? { clip: clips[clipIndex].name, time } : null,
       }
     }
@@ -238,7 +256,7 @@ export default function App() {
   }, [])
   useEffect(
     () => saveSoon.later(),
-    [saveSoon, model, focalLength, clay, keyLight, shadowSoftness, valueMode, notanThreshold, squint, mirrored, background, body],
+    [saveSoon, model, focalLength, clay, keyLight, shadowSoftness, valueMode, notanThreshold, squint, mirrored, background, body, pose],
   )
   useEffect(() => player.subscribe(saveSoon.later), [player, saveSoon])
   useEffect(() => {
@@ -298,6 +316,10 @@ export default function App() {
         onCreated={(state) => {
           getThree.current = state.get
         }}
+        onPointerMissed={(event) => {
+          // A click on empty space hides the rings; letting go of a ring isn't one.
+          if (!draggingRing.current && event.type === 'click') setJoint(null)
+        }}
         style={mirrored ? { transform: 'scaleX(-1)' } : undefined}
       >
         <Lens focalLength={focalLength} />
@@ -326,9 +348,34 @@ export default function App() {
         <hemisphereLight args={['#c9dcff', '#3a3530', 0.4]} />
 
         <RunAnimation player={player} />
-        <group scale={fit.scale} position={fit.position}>
+        <group
+          scale={fit.scale}
+          position={fit.position}
+          onClick={(event) => {
+            // Only the figure's joints can be picked, and not at the end of an orbit drag.
+            if (!model.figure || event.delta > 4 || !event.face) return
+            event.stopPropagation()
+            setJoint(model.figure.jointAt(event.face))
+          }}
+        >
           <primitive object={model.root} />
         </group>
+        {model.figure && joint && (
+          <PoseGizmo
+            figure={model.figure}
+            joint={joint}
+            onDragStart={() => {
+              draggingRing.current = true
+            }}
+            onDragEnd={() => {
+              setPose(model.figure?.readPose() ?? pose)
+              // The click that ends the drag fires after this.
+              setTimeout(() => {
+                draggingRing.current = false
+              })
+            }}
+          />
+        )}
 
         <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
           <planeGeometry args={[20, 20]} />
@@ -353,7 +400,8 @@ export default function App() {
         onDeleteRecent={deleteRecent}
         onFindModels={() => setFindingModels(true)}
       >
-        {model.body && <FigureControls body={body} onChange={setBody} />}
+        {model.figure && <FigureControls body={body} onChange={setBody} />}
+        {model.figure && <PoseControls figure={model.figure} pose={pose} onPoseChange={setPose} joint={joint} onJointChange={setJoint} />}
         <AnimationControls player={player} />
       </Toolbar>
       <ViewPanel

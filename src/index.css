@@ -390,6 +390,20 @@ body {
   font-weight: 600;
 }
 
+.pose-controls {
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.pose-joint {
+  font-weight: 600;
+}
+
+.pose-hint {
+  color: #999;
+  font-size: 13px;
+}
+
 .background-row {
   align-items: center;
 }

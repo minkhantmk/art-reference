@@ -3,6 +3,7 @@ import { FOCAL_LENGTH } from '../stage/focalLength'
 import { KEY_LIGHT_DEFAULT, SHADOW_SOFTNESS, type KeyLightDirection } from '../stage/keyLight'
 import { NOTAN_THRESHOLD_DEFAULT, VALUE_MODES, type ValueMode } from '../stage/valueMode'
 import { BODY_SLIDERS, DEFAULT_BODY, type BodyShape } from '../models/figure'
+import { decodePose, encodePose, REST_POSE, type Pose } from '../models/figurePose'
 import { decodeModelRef, encodeModelRef, type ModelRef } from '../models/modelRef'
 
 type Vec3 = [number, number, number]
@@ -28,6 +29,8 @@ export type ViewState = {
   background: string
   /** The figure's body sliders; kept across models, so the figure comes back as you left it. */
   body: BodyShape
+  /** The figure's pose; kept across models like the body. */
+  pose: Pose
   /** The pose: a clip of the model's own animations, by name, and a time in seconds. */
   animation: { clip: string; time: number } | null
 }
@@ -45,6 +48,7 @@ export const DEFAULT_VIEW: ViewState = {
   mirrored: false,
   background: BACKGROUND_DEFAULT,
   body: DEFAULT_BODY,
+  pose: REST_POSE,
   animation: null,
 }
 
@@ -73,6 +77,7 @@ export function toQuery(view: ViewState): string {
   if (BODY_SLIDERS.some((key) => view.body[key] !== DEFAULT_BODY[key])) {
     q.set('body', BODY_SLIDERS.map((key) => Math.round(view.body[key] * 100)).join(','))
   }
+  if (Object.keys(view.pose).length > 0) q.set('pose', encodePose(view.pose))
   if (view.animation) {
     q.set('clip', view.animation.clip)
     q.set('at', String(round(view.animation.time, 2)))
@@ -111,6 +116,7 @@ export function fromQuery(query: string): ViewState {
     mirrored: q.get('mirror') === '1',
     background: parseBackground(q.get('bg') ?? '') ?? BACKGROUND_DEFAULT,
     body: body ? { sex: body[0], muscle: body[1], weight: body[2] } : DEFAULT_BODY,
+    pose: decodePose(q.get('pose') ?? ''),
     animation: clip ? { clip, time: number('at', 0, Infinity, 0) } : null,
   }
 }
