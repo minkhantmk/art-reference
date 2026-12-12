@@ -5,8 +5,8 @@ A personal 3D reference viewer for drawing and painting practice. Terms are defi
 ## Status
 
 Updated: 2026-12-13
-MVP feature-complete (steps 1–6) plus the Poly Haven "Find models…" dialog, mirror flip (M), and value modes Off / Grey / 2 / 3 / 5 (V) with Squint (Q); all pushed and deployed, none of it checked in a browser by hand yet.
-Next: the rest of the agreed batch, in order: light presets and shadow softness, the built-in figure with Posing A (waiting on the two Quaternius zips in ~/Downloads), then saving the state. Then the browser check on laptop and iPad, and a week of drawing from it.
+MVP feature-complete (steps 1–6) plus the Poly Haven "Find models…" dialog, mirror flip (M), and value modes Off / Grey / 2 / 3 / 5 (V) with Squint (Q), and light presets with a shadow-softness slider; all pushed and deployed, none of it checked in a browser by hand yet.
+Next: the rest of the agreed batch, in order: the built-in figure with Posing A (waiting on the two Quaternius zips in ~/Downloads), then saving the state. Then the browser check on laptop and iPad, and a week of drawing from it.
 
 ## Goals
 
@@ -105,3 +105,5 @@ All must be CC0 or self-made. Basic shapes (cube, sphere, cylinder, cone, torus)
 - 2026-12-13: The built-in figure is a Quaternius Universal Base Character (CC0, Standard tier) with the Universal Animation Library's free animations (CC0, same rig) baked into one GLB in `public/`. itch.io's download can't be scripted, so the zips are downloaded by hand.
 - 2026-12-13: Squint is a separable Gaussian blur before the value filter, with sigma 0.8% of the view's height, so it looks the same on any screen. The blur runs on the image with its alpha, so the silhouette softens into the background; with value steps on, the bands stay crisp inside a soft outline (blurred, then stepped). Squint alone keeps the normal background and grid.
 - 2026-12-13: Headless Chrome screenshots (puppeteer-core in the session scratchpad, against the dev server) are good enough to check shader output by eye; they don't replace the laptop and iPad check.
+- 2026-12-13: Light presets are Butterfly, Loop, Rembrandt, Split and Rim (Butterfly added to the plan's four: cheap and the classic portrait light). They're aimed relative to the model's front (+z), and picking one only moves the light ball.
+- 2026-12-13: Shadow softness (0–100, default 30) widens the PCF radius on a tighter shadow camera (±4 units around the stage). three's PCF takes only 5 taps, which is grainy when wide, so `installSmootherShadows()` patches its shadow chunk to 32 taps at startup and warns (falling back to three's own) if a three upgrade changes that code. Rejected: variance shadow maps, which blur smoothly but leak light through a model's own shadows once blurred (a torus lost its inner-ring shadow), and self-shadows are what you draw from. Rejected for now: drei's SoftShadows (PCSS); it patches the same chunk more invasively. Only cast shadows soften, not the terminator. Very low lights (Split) can push a long floor shadow past the shadow camera, where it ends abruptly.

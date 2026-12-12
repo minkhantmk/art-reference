@@ -58,6 +58,35 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
+.light-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.light-settings {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-width: 340px;
+}
+
+.panel .small-button {
+  min-height: 30px;
+  padding: 0 8px;
+}
+
+.slider-control {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.slider-control input[type='range'] {
+  width: 160px;
+}
+
 .value-steps {
   align-items: center;
 }

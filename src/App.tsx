@@ -7,7 +7,7 @@ import { loadLocalModel } from './models/loadLocalModel'
 import { disposeModel, type StageModel } from './models/model'
 import { loadPolyHavenModel } from './models/polyHaven'
 import { fitToStage } from './stage/fitToStage'
-import { KEY_LIGHT_DEFAULT, toVector } from './stage/keyLight'
+import { KEY_LIGHT_DEFAULT, SHADOW_SOFTNESS, shadowRadius, toVector } from './stage/keyLight'
 import { Lens } from './stage/Lens'
 import { TrackCameraOrientation } from './stage/TrackCameraOrientation'
 import { StudyEffect } from './stage/StudyEffect'
@@ -33,6 +33,7 @@ export default function App() {
   const [clay, setClayOn] = useState(false)
   // Fixed to the world and kept across models, like a studio light.
   const [keyLight, setKeyLight] = useState(KEY_LIGHT_DEFAULT)
+  const [shadowSoftness, setShadowSoftness] = useState(SHADOW_SOFTNESS.initial)
   // Also kept across models.
   const [valueMode, setValueMode] = useState<ValueMode>('off')
   // Blurs the view like half-closed eyes (Q), on top of any value mode.
@@ -147,8 +148,9 @@ export default function App() {
       {/* Far enough back that a fitted model fills about 60% of a 50 mm frame. */}
       {/* Mirror flips only the picture: dragging still moves the scene in its
           unflipped direction, so orbiting looks reversed while mirrored. */}
+      {/* PCF, with more taps than three's own (see stage/softShadows.ts). */}
       <Canvas
-        shadows
+        shadows="percentage"
         camera={{ position: [4.2, 2.5, 5.6] }}
         style={mirrored ? { transform: 'scaleX(-1)' } : undefined}
       >
@@ -157,10 +159,18 @@ export default function App() {
         <color attach="background" args={['#2a2a2a']} />
 
         {/* Key light: warm, casts the shadows that define the form. Aimed at the
-            origin; the normal bias stops shadow speckles when it rakes low. */}
+            origin; the normal bias stops shadow speckles when it rakes low. The
+            shadow camera hugs the fitted model, so the map's detail goes there. */}
         <directionalLight
           position={keyLightPosition}
           shadow-normalBias={0.02}
+          shadow-radius={shadowRadius(shadowSoftness)}
+          shadow-camera-left={-4}
+          shadow-camera-right={4}
+          shadow-camera-top={4}
+          shadow-camera-bottom={-4}
+          shadow-camera-near={1}
+          shadow-camera-far={25}
           intensity={2.5}
           color="#fff1dc"
           castShadow
@@ -208,6 +218,8 @@ export default function App() {
         onClayChange={setClayOn}
         keyLight={keyLight}
         onKeyLightChange={setKeyLight}
+        shadowSoftness={shadowSoftness}
+        onShadowSoftnessChange={setShadowSoftness}
         valueMode={valueMode}
         onValueModeChange={setValueMode}
         squint={squint}

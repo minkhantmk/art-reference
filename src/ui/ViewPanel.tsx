@@ -1,4 +1,4 @@
-import type { KeyLightDirection } from '../stage/keyLight'
+import { LIGHT_PRESETS, SHADOW_SOFTNESS, sameLight, type KeyLightDirection } from '../stage/keyLight'
 import { NOTAN_THRESHOLD_DEFAULT, VALUE_MODES, type ValueMode } from '../stage/valueMode'
 import { LensControl } from './LensControl'
 import { LightBall } from './LightBall'
@@ -10,6 +10,8 @@ type Props = {
   onClayChange: (on: boolean) => void
   keyLight: KeyLightDirection
   onKeyLightChange: (light: KeyLightDirection) => void
+  shadowSoftness: number
+  onShadowSoftnessChange: (softness: number) => void
   valueMode: ValueMode
   onValueModeChange: (mode: ValueMode) => void
   squint: boolean
@@ -25,9 +27,41 @@ export function ViewPanel(props: Props) {
   const { focalLength, onFocalLengthChange, clay, onClayChange, keyLight, onKeyLightChange } = props
   const { valueMode, onValueModeChange, notanThreshold, onNotanThresholdChange } = props
   const { squint, onSquintChange, mirrored, onMirroredChange } = props
+  const { shadowSoftness, onShadowSoftnessChange } = props
   return (
     <div className="panel view-panel">
-      <LightBall light={keyLight} onChange={onKeyLightChange} mirrored={mirrored} />
+      <div className="light-group">
+        <LightBall light={keyLight} onChange={onKeyLightChange} mirrored={mirrored} />
+        <div className="light-settings">
+          <div className="panel-row" role="group" aria-label="Light presets">
+            {LIGHT_PRESETS.map((preset) => (
+              <button
+                key={preset.name}
+                type="button"
+                className="small-button"
+                aria-pressed={sameLight(keyLight, preset.light)}
+                onClick={() => onKeyLightChange(preset.light)}
+              >
+                {preset.name}
+              </button>
+            ))}
+          </div>
+          <label className="slider-control">
+            <span className="lens-label">Shadows</span>
+            <input
+              type="range"
+              min={SHADOW_SOFTNESS.min}
+              max={SHADOW_SOFTNESS.max}
+              step={1}
+              value={shadowSoftness}
+              title="Cast-shadow softness, from a bare bulb to a big softbox. Double-click resets."
+              onChange={(event) => onShadowSoftnessChange(Number(event.target.value))}
+              onDoubleClick={() => onShadowSoftnessChange(SHADOW_SOFTNESS.initial)}
+            />
+            <output className="lens-value">{shadowSoftness === 0 ? 'Hard' : `${shadowSoftness}%`}</output>
+          </label>
+        </div>
+      </div>
       <LensControl focalLength={focalLength} onChange={onFocalLengthChange} />
       <div className="panel-row">
         <button
