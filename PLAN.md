@@ -5,8 +5,8 @@ A personal 3D reference viewer for drawing and painting practice. Terms are defi
 ## Status
 
 Updated: 2026-12-13
-MVP feature-complete (steps 1–6) plus the Poly Haven "Find models…" dialog, mirror flip (M), and value modes Off / Grey / 2 / 3 / 5 (V) with Squint (Q), light presets with a shadow-softness slider, and Posing A (play, pause or scrub a file's own animations; Space plays); all pushed and deployed, none of it checked in a browser by hand yet.
-Next: the rest of the agreed batch: the built-in figure (waiting on the two Quaternius zips in ~/Downloads), then saving the state. Then the browser check on laptop and iPad, and a week of drawing from it.
+MVP feature-complete (steps 1–6) plus the Poly Haven "Find models…" dialog, mirror flip (M), and value modes Off / Grey / 2 / 3 / 5 (V) with Squint (Q), light presets with a shadow-softness slider, Posing A (play, pause or scrub a file's own animations; Space plays), and the view saved in the URL and this browser, with local models kept in IndexedDB and a Recent list; all pushed and deployed, none of it checked in a browser by hand yet.
+Next: the built-in figure, waiting on the two Quaternius Standard zips in ~/Downloads. Then the browser check on laptop and iPad, and a week of drawing from it.
 
 ## Goals
 
@@ -19,7 +19,7 @@ Next: the rest of the agreed batch: the built-in figure (waiting on the two Quat
 - Vite, React, React Three Fiber and drei; glTF/GLB first, with OBJ and FBX later through loaders.
 - Static site, no backend, hosted anywhere, installable as an offline app (PWA). See [ADR 0001](docs/adr/0001-static-site-no-backend.md).
 - Local models are copied into IndexedDB. See [ADR 0002](docs/adr/0002-local-models-in-browser-storage.md).
-- Camera, light and study mode are also stored in the URL, so a setup can be bookmarked.
+- Camera, light and study mode are also stored in the URL, so a setup can be bookmarked (done: `src/state/viewState.ts`).
 
 ## Stages
 
@@ -108,3 +108,6 @@ All must be CC0 or self-made. Basic shapes (cube, sphere, cylinder, cone, torus)
 - 2026-12-13: Light presets are Butterfly, Loop, Rembrandt, Split and Rim (Butterfly added to the plan's four: cheap and the classic portrait light). They're aimed relative to the model's front (+z), and picking one only moves the light ball.
 - 2026-12-13: Shadow softness (0–100, default 30) widens the PCF radius on a tighter shadow camera (±4 units around the stage). three's PCF takes only 5 taps, which is grainy when wide, so `installSmootherShadows()` patches its shadow chunk to 32 taps at startup and warns (falling back to three's own) if a three upgrade changes that code. Rejected: variance shadow maps, which blur smoothly but leak light through a model's own shadows once blurred (a torus lost its inner-ring shadow), and self-shadows are what you draw from. Rejected for now: drei's SoftShadows (PCSS); it patches the same chunk more invasively. Only cast shadows soften, not the terminator. Very low lights (Split) can push a long floor shadow past the shadow camera, where it ends abruptly.
 - 2026-12-13: Posing A: an animation player per model (a plain store, like the camera orientation, so playback doesn't re-render the app). A model loads paused on the first frame of its first clip, and is fitted to the stage in that pose, not its bind pose. The controls (clip menu, play/pause, scrub slider) sit under the toolbar's status line and only show when the file has clips. Scrubbing pauses. Space plays or pauses unless a button has focus. No speed control or looping options yet.
+- 2026-12-13: The view (model, camera position and target, lens, clay, light, softness, value mode, notan split, squint, mirror, animation clip by name and time) lives in the URL as `#/?…`, written with `replaceState` 600 ms after it stops changing (orbit damping settles) and on `pagehide`. Defaults are left out to keep URLs short. A copy goes to localStorage, so the bare address reopens the last view; a URL with state wins. Pasting a different `#/?…` into an open tab doesn't apply it until a reload (no `hashchange` handling yet).
+- 2026-12-13: Models are referred to as `shape:<name>`, `local:<id>` or `polyhaven:<id>@<res>` (plus a `name` param for Poly Haven, so it needn't fetch the name). A reopened model carries the saved camera and pose with it (`restoredView`), so they apply only to that model object; while it loads the stage is blank and nothing is saved, and if it can't be reopened the sphere shows with the reason.
+- 2026-12-13: Local models go into IndexedDB as two stores, metadata (`models`: id, name, SHA-256 hash, size, `updatedAt`, `version`) and bytes (`modelFiles`), so listing never reads files. The same file (same hash) is stored once and keeps its ID. A file is parsed before it's stored, so nothing broken gets kept; if storing fails, the model still shows with a warning. The Recent menu reopens or deletes them (with a confirm). `navigator.storage.persist()` is requested on first save. Named scenes, export and import are still v1 work; this is only "pick up where I left off".

@@ -28,6 +28,10 @@ _Avoid_: Default model, sample, stock model
 A model you loaded from your own disk. It's stored only in that browser and never in the site's repo.
 _Avoid_: Uploaded model, user model, custom model
 
+**Recent**:
+The list of local models kept in this browser, most recently opened first, where you reopen or delete them.
+_Avoid_: History, library
+
 **Poly Haven model**:
 A CC0 model loaded straight from Poly Haven's site through "Find models…". It needs an internet connection and isn't stored.
 _Avoid_: Online model, remote model, stock model

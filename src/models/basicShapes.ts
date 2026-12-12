@@ -18,5 +18,5 @@ export function createBasicShape(shape: BasicShape): StageModel {
   // Basic shapes are already clay, so the clay toggle doesn't change them.
   const mesh = new THREE.Mesh(geometries[shape](), new THREE.MeshStandardMaterial(CLAY))
   enableShadows(mesh)
-  return { source: 'built-in', name: shape, root: mesh, animations: [] }
+  return { source: 'built-in', name: shape, root: mesh, animations: [], ref: { kind: 'shape', shape } }
 }

@@ -109,7 +109,13 @@ export async function loadPolyHavenModel(
     // An empty path leaves relative URIs as they are, so they match `include`'s keys.
     const gltf = await createGltfLoader(manager).parseAsync(gltfJson, '')
     enableShadows(gltf.scene)
-    return { source: 'poly-haven', name: model.name, root: gltf.scene, animations: gltf.animations }
+    return {
+      source: 'poly-haven',
+      name: model.name,
+      root: gltf.scene,
+      animations: gltf.animations,
+      ref: { kind: 'poly-haven', id: model.id, name: model.name, resolution },
+    }
   } catch (error) {
     const reason = error instanceof Error ? error.message : String(error)
     throw new Error(`Couldn't load ${model.name} from Poly Haven: ${reason}`, { cause: error })

@@ -1,20 +1,24 @@
 import { Grid, OrbitControls } from '@react-three/drei'
-import { Canvas } from '@react-three/fiber'
+import { Canvas, type RootState } from '@react-three/fiber'
+import type * as THREE from 'three'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createBasicShape, type BasicShape } from './models/basicShapes'
 import { createAnimationPlayer } from './models/animationPlayer'
 import { setClay } from './models/clay'
-import { loadLocalModel } from './models/loadLocalModel'
-import { disposeModel, type StageModel } from './models/model'
+import { openLocalFile, openStoredModel } from './models/loadLocalModel'
+import { createEmptyModel, disposeModel, type StageModel } from './models/model'
+import type { ModelRef } from './models/modelRef'
 import { loadPolyHavenModel } from './models/polyHaven'
 import { fitToStage } from './stage/fitToStage'
-import { KEY_LIGHT_DEFAULT, SHADOW_SOFTNESS, shadowRadius, toVector } from './stage/keyLight'
+import { FrameModel } from './stage/FrameModel'
+import { shadowRadius, toVector } from './stage/keyLight'
 import { Lens } from './stage/Lens'
 import { RunAnimation } from './stage/RunAnimation'
 import { TrackCameraOrientation } from './stage/TrackCameraOrientation'
 import { StudyEffect } from './stage/StudyEffect'
-import { NOTAN_THRESHOLD_DEFAULT, nextValueMode, type ValueMode } from './stage/valueMode'
-import { FOCAL_LENGTH } from './stage/focalLength'
+import { nextValueMode } from './stage/valueMode'
+import { readStartingView, writeView, type ViewState } from './state/viewState'
+import { deleteLocalModel, listLocalModels, type LocalModelRecord } from './storage/localModels'
 import { AnimationControls } from './ui/AnimationControls'
 import { FindModels } from './ui/FindModels'
 import { Toolbar } from './ui/Toolbar'
@@ -25,25 +29,36 @@ import { ViewPanel } from './ui/ViewPanel'
 // a focal-length slider, the clay toggle, a movable key light, value modes,
 // squint and mirror.
 export default function App() {
-  const [model, setModel] = useState<StageModel>(() => createBasicShape('sphere'))
+  // The view from the URL or from last time. A shape shows at once; any other
+  // model loads after mount, on a blank stage until it arrives.
+  const [start] = useState(() => {
+    const view = readStartingView()
+    const restoredView = { camera: view.camera, animation: view.animation }
+    const ref = view.model
+    const model = ref?.kind === 'shape' ? createBasicShape(ref.shape) : ref ? createEmptyModel() : createBasicShape('sphere')
+    return { view, model: { ...model, restoredView } }
+  })
+  const [model, setModel] = useState<StageModel>(start.model)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [dragging, setDragging] = useState(false)
   const [findingModels, setFindingModels] = useState(false)
   // Kept when the model changes: the lens suits the kind of drawing, not the model.
-  const [focalLength, setFocalLength] = useState(FOCAL_LENGTH.initial)
+  const [focalLength, setFocalLength] = useState(start.view.focalLength)
   // Also kept across models: switching models while studying form stays in clay.
-  const [clay, setClayOn] = useState(false)
+  const [clay, setClayOn] = useState(start.view.clay)
   // Fixed to the world and kept across models, like a studio light.
-  const [keyLight, setKeyLight] = useState(KEY_LIGHT_DEFAULT)
-  const [shadowSoftness, setShadowSoftness] = useState(SHADOW_SOFTNESS.initial)
+  const [keyLight, setKeyLight] = useState(start.view.keyLight)
+  const [shadowSoftness, setShadowSoftness] = useState(start.view.shadowSoftness)
   // Also kept across models.
-  const [valueMode, setValueMode] = useState<ValueMode>('off')
+  const [valueMode, setValueMode] = useState(start.view.valueMode)
   // Blurs the view like half-closed eyes (Q), on top of any value mode.
-  const [squint, setSquint] = useState(false)
-  const [notanThreshold, setNotanThreshold] = useState(NOTAN_THRESHOLD_DEFAULT)
+  const [squint, setSquint] = useState(start.view.squint)
+  const [notanThreshold, setNotanThreshold] = useState(start.view.notanThreshold)
   // Mirrors the picture left to right (M), to match a canvas you've flipped.
-  const [mirrored, setMirrored] = useState(false)
+  const [mirrored, setMirrored] = useState(start.view.mirrored)
+  // Local models kept in this browser, most recently opened first.
+  const [recent, setRecent] = useState<LocalModelRecord[]>([])
   const keyLightPosition = useMemo(() => toVector(keyLight).multiplyScalar(10), [keyLight])
   // Before the fit: the player poses the model on its first frame, and the fit
   // should measure that pose.
@@ -95,8 +110,13 @@ export default function App() {
 
   const showModel = useCallback((next: StageModel) => {
     setModel(next)
-    setError(null)
+    setError(next.warning ?? null)
   }, [])
+
+  const refreshRecent = useCallback(() => {
+    listLocalModels().then(setRecent, () => setRecent([]))
+  }, [])
+  useEffect(refreshRecent, [refreshRecent])
 
   // A newer load replaces an older one that's still loading.
   // Each load gets an abort signal; starting another load or picking a shape
@@ -122,7 +142,100 @@ export default function App() {
     },
     [showModel],
   )
-  const openFile = useCallback((file: File) => runLoad(() => loadLocalModel(file)), [runLoad])
+  const openFile = useCallback(
+    (file: File) => runLoad(() => openLocalFile(file)).then(refreshRecent),
+    [runLoad, refreshRecent],
+  )
+  const openRecent = useCallback(
+    (id: string) => runLoad(() => openStoredModel(id)).then(refreshRecent),
+    [runLoad, refreshRecent],
+  )
+  const deleteRecent = useCallback(
+    (id: string) => {
+      deleteLocalModel(id).then(refreshRecent, (err: unknown) => setError(String(err)))
+    },
+    [refreshRecent],
+  )
+
+  // After a reload, reopen the model that was on stage (a shape is already
+  // there). If it can't be, fall back to the sphere and say why.
+  useEffect(() => {
+    const ref = start.view.model
+    if (!ref || ref.kind === 'shape') return
+    // Loading an outside resource is what this effect is for; runLoad's
+    // "loading" flag is part of that.
+    // oxlint-disable-next-line react/set-state-in-effect
+    void runLoad(async (signal) => {
+      try {
+        return { ...(await loadModelRef(ref, signal)), restoredView: start.model.restoredView }
+      } catch (err) {
+        if (signal.aborted) throw err
+        const reason = err instanceof Error ? err.message : String(err)
+        return { ...createBasicShape('sphere'), warning: `Couldn't reopen the last model: ${reason}` }
+      }
+    }).then(refreshRecent)
+  }, [start, runLoad, refreshRecent])
+
+  // Put the saved pose back on the reopened model.
+  useEffect(() => {
+    const saved = model.restoredView?.animation
+    if (!saved) return
+    const index = player.get().clips.findIndex((clip) => clip.name === saved.clip)
+    if (index >= 0) player.selectClip(index, saved.time)
+  }, [model, player])
+
+  // Keep the view in the URL and this browser's storage, shortly after it
+  // stops changing (orbiting, playing an animation).
+  const getThree = useRef<(() => RootState) | null>(null)
+  const currentView = useRef<() => ViewState | null>(() => null)
+  useEffect(() => {
+    currentView.current = () => {
+      // Not while the stage is still blank, waiting for the reopened model.
+      if (model === start.model && model.ref === null) return null
+      const three = getThree.current?.()
+      const controls = three?.controls as unknown as { target: THREE.Vector3 } | null
+      const { clips, clipIndex, time } = player.get()
+      return {
+        model: model.ref,
+        camera:
+          three && controls
+            ? { position: three.camera.position.toArray(), target: controls.target.toArray() }
+            : null,
+        focalLength,
+        clay,
+        keyLight,
+        shadowSoftness,
+        valueMode,
+        notanThreshold,
+        squint,
+        mirrored,
+        animation: clips.length > 0 ? { clip: clips[clipIndex].name, time } : null,
+      }
+    }
+  })
+  const saveSoon = useMemo(() => {
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const saveNow = () => {
+      clearTimeout(timer)
+      const view = currentView.current()
+      if (view) writeView(view)
+    }
+    // Long enough for orbit damping to settle after you let go.
+    const later = () => {
+      clearTimeout(timer)
+      timer = setTimeout(saveNow, 600)
+    }
+    return { later, now: saveNow }
+  }, [])
+  useEffect(
+    () => saveSoon.later(),
+    [saveSoon, model, focalLength, clay, keyLight, shadowSoftness, valueMode, notanThreshold, squint, mirrored],
+  )
+  useEffect(() => player.subscribe(saveSoon.later), [player, saveSoon])
+  useEffect(() => {
+    window.addEventListener('pagehide', saveSoon.now)
+    return () => window.removeEventListener('pagehide', saveSoon.now)
+  }, [saveSoon])
 
   const pickShape = useCallback(
     (shape: BasicShape) => {
@@ -171,6 +284,9 @@ export default function App() {
       <Canvas
         shadows="percentage"
         camera={{ position: [4.2, 2.5, 5.6] }}
+        onCreated={(state) => {
+          getThree.current = state.get
+        }}
         style={mirrored ? { transform: 'scaleX(-1)' } : undefined}
       >
         <Lens focalLength={focalLength} />
@@ -221,7 +337,8 @@ export default function App() {
           <StudyEffect valueMode={valueMode} threshold={notanThreshold} squint={squint} />
         )}
 
-        <OrbitControls makeDefault target={[0, fit.height / 2, 0]} />
+        <OrbitControls makeDefault onEnd={saveSoon.later} />
+        <FrameModel fit={fit} saved={model.restoredView?.camera ?? null} />
       </Canvas>
 
       <Toolbar
@@ -229,6 +346,9 @@ export default function App() {
         status={{ loading, error }}
         onPickShape={pickShape}
         onOpenFile={(file) => void openFile(file)}
+        recent={recent}
+        onOpenRecent={(id) => void openRecent(id)}
+        onDeleteRecent={deleteRecent}
         onFindModels={() => setFindingModels(true)}
       >
         <AnimationControls player={player} />
@@ -262,4 +382,16 @@ export default function App() {
       {dragging && <div className="drop-overlay">Drop to load the model</div>}
     </>
   )
+}
+
+/** Loads the model a saved view refers to. */
+function loadModelRef(ref: ModelRef, signal: AbortSignal): Promise<StageModel> {
+  switch (ref.kind) {
+    case 'shape':
+      return Promise.resolve(createBasicShape(ref.shape))
+    case 'local':
+      return openStoredModel(ref.id)
+    case 'poly-haven':
+      return loadPolyHavenModel(ref, ref.resolution, signal)
+  }
 }
