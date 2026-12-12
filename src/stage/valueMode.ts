@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { BACKGROUND_DEFAULT, toSrgb } from './background'
 
 /**
  * Value mode: off, smooth greyscale, or that many flat value steps
@@ -23,15 +24,6 @@ export function stepsUniform(mode: ValueMode): number {
   return mode === 'off' ? 0 : mode === 'grey' ? 1 : mode
 }
 
-/** The normal background, sRGB 0–1 (matches the canvas's own background). */
-export const NORMAL_BACKGROUND = [0x2a / 255, 0x2a / 255, 0x2a / 255] as const
-
-/**
- * The background in any value mode: a muted blue that no grey can match, so
- * the model's silhouette always reads against it. sRGB, 0–1.
- */
-export const VALUE_BACKGROUND = [0x46 / 255, 0x61 / 255, 0x7d / 255] as const
-
 /**
  * Shows each pixel's lightness: smooth (steps 1) or grouped into `steps` flat
  * bands. It runs after the output pass, so it sees the same display-ready
@@ -50,7 +42,7 @@ export const valueShader = {
     tDiffuse: { value: null },
     steps: { value: 2 },
     threshold: { value: NOTAN_THRESHOLD_DEFAULT },
-    background: { value: new THREE.Vector3(...VALUE_BACKGROUND) },
+    background: { value: new THREE.Vector3(...toSrgb(BACKGROUND_DEFAULT)) },
   },
   vertexShader: /* glsl */ `
     varying vec2 vUv;

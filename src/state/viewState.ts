@@ -1,3 +1,4 @@
+import { BACKGROUND_DEFAULT, parseBackground } from '../stage/background'
 import { FOCAL_LENGTH } from '../stage/focalLength'
 import { KEY_LIGHT_DEFAULT, SHADOW_SOFTNESS, type KeyLightDirection } from '../stage/keyLight'
 import { NOTAN_THRESHOLD_DEFAULT, VALUE_MODES, type ValueMode } from '../stage/valueMode'
@@ -23,6 +24,8 @@ export type ViewState = {
   notanThreshold: number
   squint: boolean
   mirrored: boolean
+  /** The flat background colour, `#rrggbb`. */
+  background: string
   /** The figure's body sliders; kept across models, so the figure comes back as you left it. */
   body: BodyShape
   /** The pose: a clip of the model's own animations, by name, and a time in seconds. */
@@ -40,6 +43,7 @@ export const DEFAULT_VIEW: ViewState = {
   notanThreshold: NOTAN_THRESHOLD_DEFAULT,
   squint: false,
   mirrored: false,
+  background: BACKGROUND_DEFAULT,
   body: DEFAULT_BODY,
   animation: null,
 }
@@ -65,6 +69,7 @@ export function toQuery(view: ViewState): string {
   if (view.notanThreshold !== NOTAN_THRESHOLD_DEFAULT) q.set('split', String(view.notanThreshold))
   if (view.squint) q.set('squint', '1')
   if (view.mirrored) q.set('mirror', '1')
+  if (view.background !== BACKGROUND_DEFAULT) q.set('bg', view.background.slice(1))
   if (BODY_SLIDERS.some((key) => view.body[key] !== DEFAULT_BODY[key])) {
     q.set('body', BODY_SLIDERS.map((key) => Math.round(view.body[key] * 100)).join(','))
   }
@@ -104,6 +109,7 @@ export function fromQuery(query: string): ViewState {
     notanThreshold: Math.round(number('split', 0, 100, NOTAN_THRESHOLD_DEFAULT)),
     squint: q.get('squint') === '1',
     mirrored: q.get('mirror') === '1',
+    background: parseBackground(q.get('bg') ?? '') ?? BACKGROUND_DEFAULT,
     body: body ? { sex: body[0], muscle: body[1], weight: body[2] } : DEFAULT_BODY,
     animation: clip ? { clip, time: number('at', 0, Infinity, 0) } : null,
   }

@@ -1,4 +1,4 @@
-import { Grid, OrbitControls } from '@react-three/drei'
+import { OrbitControls } from '@react-three/drei'
 import { Canvas, type RootState } from '@react-three/fiber'
 import type * as THREE from 'three'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
@@ -59,6 +59,7 @@ export default function App() {
   const [notanThreshold, setNotanThreshold] = useState(start.view.notanThreshold)
   // Mirrors the picture left to right (M), to match a canvas you've flipped.
   const [mirrored, setMirrored] = useState(start.view.mirrored)
+  const [background, setBackground] = useState(start.view.background)
   // The figure's body sliders, kept while other models are on stage.
   const [body, setBody] = useState(start.view.body)
   // Local models kept in this browser, most recently opened first.
@@ -215,6 +216,7 @@ export default function App() {
         notanThreshold,
         squint,
         mirrored,
+        background,
         body,
         animation: clips.length > 0 ? { clip: clips[clipIndex].name, time } : null,
       }
@@ -236,7 +238,7 @@ export default function App() {
   }, [])
   useEffect(
     () => saveSoon.later(),
-    [saveSoon, model, focalLength, clay, keyLight, shadowSoftness, valueMode, notanThreshold, squint, mirrored, body],
+    [saveSoon, model, focalLength, clay, keyLight, shadowSoftness, valueMode, notanThreshold, squint, mirrored, background, body],
   )
   useEffect(() => player.subscribe(saveSoon.later), [player, saveSoon])
   useEffect(() => {
@@ -300,7 +302,7 @@ export default function App() {
       >
         <Lens focalLength={focalLength} />
         <TrackCameraOrientation />
-        <color attach="background" args={['#2a2a2a']} />
+        <color attach="background" args={[background]} />
 
         {/* Key light: warm, casts the shadows that define the form. Aimed at the
             origin; the normal bias stops shadow speckles when it rakes low. The
@@ -332,18 +334,8 @@ export default function App() {
           <planeGeometry args={[20, 20]} />
           <shadowMaterial opacity={0.35} />
         </mesh>
-        {/* Hidden in value modes: its lines would show up as stray bands. */}
-        {valueMode === 'off' && (
-          <Grid
-            args={[20, 20]}
-            cellColor="#444"
-            sectionColor="#555"
-            fadeDistance={80}
-            infiniteGrid
-          />
-        )}
         {(valueMode !== 'off' || squint) && (
-          <StudyEffect valueMode={valueMode} threshold={notanThreshold} squint={squint} />
+          <StudyEffect valueMode={valueMode} threshold={notanThreshold} squint={squint} background={background} />
         )}
 
         <OrbitControls makeDefault onEnd={saveSoon.later} />
@@ -381,6 +373,8 @@ export default function App() {
         onNotanThresholdChange={setNotanThreshold}
         mirrored={mirrored}
         onMirroredChange={setMirrored}
+        background={background}
+        onBackgroundChange={setBackground}
       />
       {findingModels && (
         <FindModels

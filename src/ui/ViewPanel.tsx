@@ -1,3 +1,4 @@
+import { BACKGROUND_DEFAULT, BACKGROUND_SWATCHES } from '../stage/background'
 import { LIGHT_PRESETS, SHADOW_SOFTNESS, sameLight, type KeyLightDirection } from '../stage/keyLight'
 import { NOTAN_THRESHOLD_DEFAULT, VALUE_MODES, type ValueMode } from '../stage/valueMode'
 import { LensControl } from './LensControl'
@@ -20,6 +21,8 @@ type Props = {
   onNotanThresholdChange: (threshold: number) => void
   mirrored: boolean
   onMirroredChange: (on: boolean) => void
+  background: string
+  onBackgroundChange: (color: string) => void
 }
 
 /** How the model is viewed: key light, lens, surface and study modes. */
@@ -27,7 +30,7 @@ export function ViewPanel(props: Props) {
   const { focalLength, onFocalLengthChange, clay, onClayChange, keyLight, onKeyLightChange } = props
   const { valueMode, onValueModeChange, notanThreshold, onNotanThresholdChange } = props
   const { squint, onSquintChange, mirrored, onMirroredChange } = props
-  const { shadowSoftness, onShadowSoftnessChange } = props
+  const { shadowSoftness, onShadowSoftnessChange, background, onBackgroundChange } = props
   return (
     <div className="panel view-panel">
       <div className="light-group">
@@ -102,6 +105,29 @@ export function ViewPanel(props: Props) {
         >
           Squint
         </button>
+      </div>
+      <div className="panel-row background-row" role="group" aria-label="Background">
+        <span className="lens-label">Background</span>
+        {BACKGROUND_SWATCHES.map((swatch) => (
+          <button
+            key={swatch.color}
+            type="button"
+            className="swatch"
+            style={{ background: swatch.color }}
+            aria-pressed={background === swatch.color}
+            aria-label={swatch.name}
+            title={swatch.color === BACKGROUND_DEFAULT ? `${swatch.name} (default)` : swatch.name}
+            onClick={() => onBackgroundChange(swatch.color)}
+          />
+        ))}
+        <input
+          type="color"
+          className="swatch"
+          value={background}
+          aria-label="Custom background colour"
+          title="Pick any colour. A plain grey can blend into the model in value modes."
+          onChange={(event) => onBackgroundChange(event.target.value)}
+        />
       </div>
       {valueMode === 2 && (
         <label className="threshold-control">

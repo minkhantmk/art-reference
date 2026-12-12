@@ -6,9 +6,10 @@ import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js'
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js'
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js'
 import { blurShader, SQUINT_SIGMA } from './squint'
-import { NORMAL_BACKGROUND, stepsUniform, VALUE_BACKGROUND, valueShader, type ValueMode } from './valueMode'
+import { toSrgb } from './background'
+import { stepsUniform, valueShader, type ValueMode } from './valueMode'
 
-type Props = { valueMode: ValueMode; threshold: number; squint: boolean }
+type Props = { valueMode: ValueMode; threshold: number; squint: boolean; background: string }
 
 /**
  * Renders the scene through the study filters: squint blur, then the value
@@ -16,7 +17,7 @@ type Props = { valueMode: ValueMode; threshold: number; squint: boolean }
  * rendering from R3F, and unmounting hands it back, so normal rendering is
  * untouched when both are off.
  */
-export function StudyEffect({ valueMode, threshold, squint }: Props) {
+export function StudyEffect({ valueMode, threshold, squint, background }: Props) {
   const gl = useThree((state) => state.gl)
   const scene = useThree((state) => state.scene)
   const camera = useThree((state) => state.camera)
@@ -28,6 +29,7 @@ export function StudyEffect({ valueMode, threshold, squint }: Props) {
   useEffect(() => filter.setValueMode(valueMode), [filter, valueMode])
   useEffect(() => filter.setThreshold(threshold), [filter, threshold])
   useEffect(() => filter.setSquint(squint), [filter, squint])
+  useEffect(() => filter.setBackground(background), [filter, background])
 
   // Priority 1 turns off R3F's own render while this is mounted.
   useFrame((_, delta) => filter.render(delta), 1)
@@ -59,7 +61,9 @@ function createStudyFilter(gl: THREE.WebGLRenderer, scene: THREE.Scene, camera: 
   return {
     setValueMode(mode: ValueMode) {
       values.uniforms.steps.value = stepsUniform(mode)
-      values.uniforms.background.value.set(...(mode === 'off' ? NORMAL_BACKGROUND : VALUE_BACKGROUND))
+    },
+    setBackground(color: string) {
+      values.uniforms.background.value.set(...toSrgb(color))
     },
     setThreshold(threshold: number) {
       values.uniforms.threshold.value = threshold

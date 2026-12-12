@@ -389,3 +389,40 @@ body {
   color: #9cc2ff;
   font-weight: 600;
 }
+
+.background-row {
+  align-items: center;
+}
+
+.panel .swatch {
+  width: 30px;
+  min-height: 30px;
+  height: 30px;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.panel .swatch[aria-pressed='true'] {
+  border-color: #fff;
+}
+
+.panel input[type='color'].swatch {
+  background: none;
+  border-color: #666;
+}
+
+.panel input[type='color'].swatch::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+
+.panel input[type='color'].swatch::-webkit-color-swatch {
+  border: none;
+  border-radius: 50%;
+}
+
+.panel input[type='color'].swatch::-moz-color-swatch {
+  border: none;
+  border-radius: 50%;
+}
