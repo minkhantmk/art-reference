@@ -5,7 +5,7 @@ A personal 3D reference viewer for drawing and painting practice. Terms are defi
 ## Status
 
 Updated: 2026-12-12
-MVP step 1 done (not yet checked in a browser by hand): built-in basic shapes (cube, sphere, cylinder, cone, torus) and local GLB models (Draco and meshopt compression supported), loaded by dragging them in or with the "Open model…" picker. Every model is fitted to the stage. Live at https://minkhantmk.github.io/art-reference/ (repo minkhantmk/art-reference, public; deploys from `main` via GitHub Actions); this step isn't pushed yet.
+MVP step 1 done (not yet checked in a browser by hand): built-in basic shapes (cube, sphere, cylinder, cone, torus) and local GLB models (Draco and meshopt compression supported), loaded by dragging them in or with the "Open model…" picker. Every model is fitted to the stage. Live at https://minkhantmk.github.io/art-reference/ (repo minkhantmk/art-reference, public; deploys from `main` via GitHub Actions). Deployed.
 Next: try it with a few real GLBs (a Sketchfab download, a Magic Poser export, and a Draco one: `npx @gltf-transform/cli draco in.glb out.glb` makes one), then MVP step 2: focal-length slider (orbit, pan and zoom already work).
 
 ## Goals
