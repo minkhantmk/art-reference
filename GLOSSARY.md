@@ -24,6 +24,14 @@ _Avoid_: FOV, zoom
 A model that ships with the site, which anyone may redistribute (CC0 or self-made).
 _Avoid_: Default model, sample, stock model
 
+**Figure**:
+The built-in human, built from MakeHuman's CC0 data by `scripts/build-figure.mjs`. It has a skeleton and body sliders.
+_Avoid_: Mannequin (that's the jointed wooden kind), avatar, character
+
+**Body sliders**:
+The figure's sex, muscle and weight controls, mixed the way MakeHuman mixes them.
+_Avoid_: Morphs, shape keys, blend shapes (those are how they're stored)
+
 **Local model**:
 A model you loaded from your own disk. It's stored only in that browser and never in the site's repo.
 _Avoid_: Uploaded model, user model, custom model

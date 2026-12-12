@@ -1,6 +1,7 @@
 import { FOCAL_LENGTH } from '../stage/focalLength'
 import { KEY_LIGHT_DEFAULT, SHADOW_SOFTNESS, type KeyLightDirection } from '../stage/keyLight'
 import { NOTAN_THRESHOLD_DEFAULT, VALUE_MODES, type ValueMode } from '../stage/valueMode'
+import { BODY_SLIDERS, DEFAULT_BODY, type BodyShape } from '../models/figure'
 import { decodeModelRef, encodeModelRef, type ModelRef } from '../models/modelRef'
 
 type Vec3 = [number, number, number]
@@ -22,6 +23,8 @@ export type ViewState = {
   notanThreshold: number
   squint: boolean
   mirrored: boolean
+  /** The figure's body sliders; kept across models, so the figure comes back as you left it. */
+  body: BodyShape
   /** The pose: a clip of the model's own animations, by name, and a time in seconds. */
   animation: { clip: string; time: number } | null
 }
@@ -37,6 +40,7 @@ export const DEFAULT_VIEW: ViewState = {
   notanThreshold: NOTAN_THRESHOLD_DEFAULT,
   squint: false,
   mirrored: false,
+  body: DEFAULT_BODY,
   animation: null,
 }
 
@@ -61,6 +65,9 @@ export function toQuery(view: ViewState): string {
   if (view.notanThreshold !== NOTAN_THRESHOLD_DEFAULT) q.set('split', String(view.notanThreshold))
   if (view.squint) q.set('squint', '1')
   if (view.mirrored) q.set('mirror', '1')
+  if (BODY_SLIDERS.some((key) => view.body[key] !== DEFAULT_BODY[key])) {
+    q.set('body', BODY_SLIDERS.map((key) => Math.round(view.body[key] * 100)).join(','))
+  }
   if (view.animation) {
     q.set('clip', view.animation.clip)
     q.set('at', String(round(view.animation.time, 2)))
@@ -83,6 +90,7 @@ export function fromQuery(query: string): ViewState {
   const m = q.get('m')
   const cam = numbers('cam', 6)
   const light = numbers('light', 2)
+  const body = numbers('body', 3)?.map((n) => Math.min(1, Math.max(0, n / 100)))
   const values = VALUE_MODES.find((mode) => String(mode) === q.get('values'))
   const clip = q.get('clip')
   return {
@@ -96,6 +104,7 @@ export function fromQuery(query: string): ViewState {
     notanThreshold: Math.round(number('split', 0, 100, NOTAN_THRESHOLD_DEFAULT)),
     squint: q.get('squint') === '1',
     mirrored: q.get('mirror') === '1',
+    body: body ? { sex: body[0], muscle: body[1], weight: body[2] } : DEFAULT_BODY,
     animation: clip ? { clip, time: number('at', 0, Infinity, 0) } : null,
   }
 }

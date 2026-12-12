@@ -91,6 +91,20 @@ body {
   align-items: center;
 }
 
+.figure-controls {
+  align-items: center;
+  flex-wrap: wrap;
+  column-gap: 16px;
+}
+
+.figure-controls input[type='range'] {
+  width: 110px;
+}
+
+.figure-controls .lens-value {
+  min-width: 5.5em;
+}
+
 .panel select {
   min-height: 36px;
   max-width: 220px;

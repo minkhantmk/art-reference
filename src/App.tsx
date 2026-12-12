@@ -4,6 +4,7 @@ import type * as THREE from 'three'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createBasicShape, type BasicShape } from './models/basicShapes'
 import { createAnimationPlayer } from './models/animationPlayer'
+import { loadFigure } from './models/figure'
 import { setClay } from './models/clay'
 import { openLocalFile, openStoredModel } from './models/loadLocalModel'
 import { createEmptyModel, disposeModel, type StageModel } from './models/model'
@@ -20,11 +21,12 @@ import { nextValueMode } from './stage/valueMode'
 import { readStartingView, writeView, type ViewState } from './state/viewState'
 import { deleteLocalModel, listLocalModels, type LocalModelRecord } from './storage/localModels'
 import { AnimationControls } from './ui/AnimationControls'
+import { FigureControls } from './ui/FigureControls'
 import { FindModels } from './ui/FindModels'
 import { Toolbar } from './ui/Toolbar'
 import { ViewPanel } from './ui/ViewPanel'
 
-// MVP in progress: built-in basic shapes, local GLB models (drag in or pick)
+// MVP in progress: built-in basic shapes and the figure, local GLB models (drag in or pick)
 // and Poly Haven models (Find models…), a key light and a fill, orbit controls,
 // a focal-length slider, the clay toggle, a movable key light, value modes,
 // squint and mirror.
@@ -57,6 +59,8 @@ export default function App() {
   const [notanThreshold, setNotanThreshold] = useState(start.view.notanThreshold)
   // Mirrors the picture left to right (M), to match a canvas you've flipped.
   const [mirrored, setMirrored] = useState(start.view.mirrored)
+  // The figure's body sliders, kept while other models are on stage.
+  const [body, setBody] = useState(start.view.body)
   // Local models kept in this browser, most recently opened first.
   const [recent, setRecent] = useState<LocalModelRecord[]>([])
   const keyLightPosition = useMemo(() => toVector(keyLight).multiplyScalar(10), [keyLight])
@@ -81,6 +85,8 @@ export default function App() {
 
   // Before paint, so a new model never flashes its own textures while clay is on.
   useLayoutEffect(() => setClay(model.root, clay), [model.root, clay])
+  // Also before paint, so the figure never flashes its default body.
+  useLayoutEffect(() => model.body?.setShape(body), [model.body, body])
 
   // C toggles clay, V cycles value modes, Q squints, M mirrors the view and
   // Space plays the animation, unless you're typing (e.g. searching in Find
@@ -209,6 +215,7 @@ export default function App() {
         notanThreshold,
         squint,
         mirrored,
+        body,
         animation: clips.length > 0 ? { clip: clips[clipIndex].name, time } : null,
       }
     }
@@ -229,7 +236,7 @@ export default function App() {
   }, [])
   useEffect(
     () => saveSoon.later(),
-    [saveSoon, model, focalLength, clay, keyLight, shadowSoftness, valueMode, notanThreshold, squint, mirrored],
+    [saveSoon, model, focalLength, clay, keyLight, shadowSoftness, valueMode, notanThreshold, squint, mirrored, body],
   )
   useEffect(() => player.subscribe(saveSoon.later), [player, saveSoon])
   useEffect(() => {
@@ -245,6 +252,8 @@ export default function App() {
     },
     [showModel],
   )
+
+  const pickFigure = useCallback(() => void runLoad(loadFigure), [runLoad])
 
   // Drag and drop anywhere on the page.
   useEffect(() => {
@@ -345,12 +354,14 @@ export default function App() {
         model={model}
         status={{ loading, error }}
         onPickShape={pickShape}
+        onPickFigure={pickFigure}
         onOpenFile={(file) => void openFile(file)}
         recent={recent}
         onOpenRecent={(id) => void openRecent(id)}
         onDeleteRecent={deleteRecent}
         onFindModels={() => setFindingModels(true)}
       >
+        {model.body && <FigureControls body={body} onChange={setBody} />}
         <AnimationControls player={player} />
       </Toolbar>
       <ViewPanel
@@ -389,6 +400,8 @@ function loadModelRef(ref: ModelRef, signal: AbortSignal): Promise<StageModel> {
   switch (ref.kind) {
     case 'shape':
       return Promise.resolve(createBasicShape(ref.shape))
+    case 'built-in':
+      return loadFigure(signal)
     case 'local':
       return openStoredModel(ref.id)
     case 'poly-haven':

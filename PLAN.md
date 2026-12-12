@@ -5,8 +5,8 @@ A personal 3D reference viewer for drawing and painting practice. Terms are defi
 ## Status
 
 Updated: 2026-12-13
-MVP feature-complete (steps 1–6) plus the Poly Haven "Find models…" dialog, mirror flip (M), and value modes Off / Grey / 2 / 3 / 5 (V) with Squint (Q), light presets with a shadow-softness slider, Posing A (play, pause or scrub a file's own animations; Space plays), and the view saved in the URL and this browser, with local models kept in IndexedDB and a Recent list; all pushed and deployed, none of it checked in a browser by hand yet.
-Next: the built-in figure from MakeHuman's CC0 data. A scratch build script already makes a skinned GLB with body-shape targets and the joints check out; still to do: move the script into the repo, body sliders in the app, a Figure button, then posing. After that, the browser check on laptop and iPad, and a week of drawing from it.
+MVP feature-complete (steps 1–6) plus the Poly Haven "Find models…" dialog, mirror flip (M), and value modes Off / Grey / 2 / 3 / 5 (V) with Squint (Q), light presets with a shadow-softness slider, Posing A (play, pause or scrub a file's own animations; Space plays), the MakeHuman figure with body sliders (sex, muscle, weight), and the view saved in the URL and this browser, with local models kept in IndexedDB and a Recent list; all pushed and deployed, none of it checked in a browser by hand yet.
+Next: posing the figure (joint rotation plus a starter set of preset poses). The figure itself is in: Figure button, body sliders, saved in the URL. After posing, the browser check on laptop and iPad, and a week of drawing from it.
 
 ## Goals
 
@@ -55,7 +55,7 @@ Not in the MVP: saving and storage, presets, overlays, colour, posing, installin
 
 ## Built-in models
 
-All must be CC0 or self-made. Basic shapes (cube, sphere, cylinder, cone, torus) are generated in code. The planar head, skull and unposed mannequin are added as suitable assets are found; they don't block v1.
+All must be CC0 or self-made. Basic shapes (cube, sphere, cylinder, cone, torus) are generated in code. The figure (`public/figure.glb`) is built by `node scripts/build-figure.mjs` from MakeHuman's CC0 data in the MPFB2 repo, pinned to one commit; rerun it only to change what goes into the figure. The planar head, skull and unposed mannequin are added as suitable assets are found; they don't block v1.
 
 ## Decisions
 
@@ -116,3 +116,6 @@ All must be CC0 or self-made. Basic shapes (cube, sphere, cylinder, cone, torus)
 - 2026-12-13: The figure is built by our own Node script from the CC0 data in the MPFB2 repo (base mesh, body-shape targets, the game-engine skeleton and its skin weights), not exported from Blender with MPFB2. Reading the data turned out simple, and a script gives full control over what goes in. MPFB2 itself remains the fallback if our skinning looks wrong. Checked in a prototype: every joint lands within a millimetre of MPFB2's stored positions, elbows, knees, hips and the spine bend cleanly in test poses, and the GLB is 2.2 MB with 18 body-shape targets. Licence: MakeHuman's assets are CC0 and the weights file says CC0; the "exports are CC0" exception names the standalone app, but nothing non-CC0 goes into our file.
 - 2026-12-13: Skeleton is MakeHuman's game-engine rig: 53 bones (spine, neck, head, clavicles, arms, five fingers, legs, feet), no face bones. three.js skins with at most four bones per point; 608 of 13,380 points have more and keep their four strongest, renormalised.
 - 2026-12-13: Body sliders reproduce MakeHuman's own mixing exactly, not an approximation: sex, muscle and weight give each of the 18 young-adult targets a weight by MakeHuman's formula (sex targets averaged over its three ethnicity bases, as its default does). Joints are averages of helper points the targets also move, so their per-target offsets are stored in the GLB and joints follow the sliders.
+- 2026-12-13: Figure sliders are sex, muscle and weight only, young adult. Height and age were left out (more target files, less value for now).
+- 2026-12-13: Posing for the figure is joint rotation plus a starter set of preset poses made with it, built together (reorders "Later": the plan's B pose list and C rotate joints merge into one step). The figure and its sliders ship first, standing in the rest pose; posing follows as its own step. Shipping decisions taken without objection: the build script lives in the repo and downloads MPFB2's data from a fixed commit into an uncommitted cache, only the GLB goes into `public/`; sliders reshape the mesh on the CPU when moved; body shape is saved in the URL; a Figure button sits with the basic shapes; test clips stay out of the shipped file.
+- 2026-12-13: Body shape changes are measured from MakeHuman's ground cube (done in the build script), so the feet stay on the floor and the stage is never refitted when a slider moves; refitting would reset the camera. Height differences between bodies therefore show at the same camera. Sliders are saved as `body=<sex>,<muscle>,<weight>` in percent, kept when you switch to another model and back.

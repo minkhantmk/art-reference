@@ -7,6 +7,7 @@ type Props = {
   model: StageModel
   status: { loading: boolean; error: string | null }
   onPickShape: (shape: BasicShape) => void
+  onPickFigure: () => void
   onOpenFile: (file: File) => void
   /** Local models kept in this browser, most recently opened first. */
   recent: LocalModelRecord[]
@@ -18,13 +19,21 @@ type Props = {
 }
 
 export function Toolbar(props: Props) {
-  const { model, status, onPickShape, onOpenFile, onFindModels, children } = props
+  const { model, status, onPickShape, onPickFigure, onOpenFile, onFindModels, children } = props
   const { recent, onOpenRecent, onDeleteRecent } = props
   const fileInput = useRef<HTMLInputElement>(null)
 
   return (
     <div className="panel toolbar">
       <div className="panel-row">
+        <button
+          type="button"
+          aria-pressed={model.ref?.kind === 'built-in' && model.ref.name === 'figure'}
+          title="A human figure with body sliders (MakeHuman, CC0)"
+          onClick={onPickFigure}
+        >
+          Figure
+        </button>
         {BASIC_SHAPES.map((shape) => (
           <button
             key={shape}
@@ -65,6 +74,8 @@ export function Toolbar(props: Props) {
             ? model.name
             : model.source === 'poly-haven'
               ? `${model.name} (Poly Haven, CC0)`
+            : model.body
+              ? 'Figure (MakeHuman, CC0)'
               : 'Drop a .glb file anywhere to load it'}
       </div>
       {children}
