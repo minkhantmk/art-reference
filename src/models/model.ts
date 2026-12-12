@@ -17,6 +17,8 @@ export type StageModel = {
   figure?: FigureRig
   /** Shown once it's on stage, e.g. it loaded but couldn't be stored. */
   warning?: string
+  /** Shown beside its name, e.g. how much an imported scan was simplified. */
+  note?: string
   /** For the model reopened after a reload: the camera and pose it was left with. */
   restoredView?: Pick<ViewState, 'camera' | 'animation'>
 }

@@ -6,10 +6,13 @@ import {
   type PolyHavenModel,
   type TextureResolution,
 } from '../models/polyHaven'
+import { ThreeDScansSection } from './ThreeDScansSection'
 
 type Props = {
   onClose: () => void
   onPickPolyHaven: (model: PolyHavenModel, resolution: TextureResolution) => void
+  /** Opens a downloaded scan (Three D Scans). */
+  onOpenFile: (file: File) => void
 }
 
 type Catalogue =
@@ -22,8 +25,8 @@ const NO_MODELS: PolyHavenModel[] = []
 // Collections ("collection: the_shed") are themed sets, not kinds of object.
 const isKind = (category: string) => !category.startsWith('collection:')
 
-/** The "Find models" dialog: Poly Haven browsed in place, plus links to other sources. */
-export function FindModels({ onClose, onPickPolyHaven }: Props) {
+/** The "Find models" dialog: Poly Haven and Three D Scans browsed in place, plus links to other sources. */
+export function FindModels({ onClose, onPickPolyHaven, onOpenFile }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
   const [catalogue, setCatalogue] = useState<Catalogue>({ state: 'loading' })
   const [attempt, setAttempt] = useState(0)
@@ -167,11 +170,20 @@ export function FindModels({ onClose, onPickPolyHaven }: Props) {
         </section>
 
         <section>
+          <ThreeDScansSection
+            onOpenFile={(file) => {
+              onOpenFile(file)
+              dialog.current?.close()
+            }}
+          />
+        </section>
+
+        <section>
           <h3>More sources</h3>
           <p className="find-models-note">
             These open in a new tab. Download a model there, then load it here with "Open model…".
-            Convert other formats to .glb first (in Blender: File → Export → glTF 2.0, format
-            glTF Binary).
+            .glb, .stl and .obj open directly (a zip with one inside is fine); convert other formats
+            to .glb first (in Blender: File → Export → glTF 2.0, format glTF Binary).
           </p>
           <ul className="source-list">
             {MODEL_SOURCES.map((source) => (

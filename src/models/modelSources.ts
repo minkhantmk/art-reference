@@ -1,7 +1,8 @@
 /**
  * Other places to get models. None of them can be loaded from inside the app
  * (no API, zip downloads, or a sign-in), so the dialog links out to them and
- * you open what you download with "Open model…".
+ * you open what you download with "Open model…". (Three D Scans has its own
+ * section in the dialog, see threeDScans.ts.)
  */
 export type ModelSource = {
   name: string
@@ -42,13 +43,6 @@ export const MODEL_SOURCES: ModelSource[] = [
     format: 'Export FBX or OBJ, convert in Blender',
   },
   {
-    name: 'Three D Scans',
-    url: 'https://threedscans.com/',
-    goodFor: 'Classical statues and busts',
-    license: 'Free to use',
-    format: 'STL or OBJ, convert in Blender',
-  },
-  {
     name: 'Smithsonian 3D',
     url: 'https://3d.si.edu/',
     goodFor: 'Museum scans: busts, skulls, objects',
@@ -60,7 +54,7 @@ export const MODEL_SOURCES: ModelSource[] = [
     url: 'https://www.myminifactory.com/scantheworld/',
     goodFor: 'Large library of sculpture scans',
     license: 'Varies per model',
-    format: 'STL, convert in Blender',
+    format: 'STL; open it directly (a zip is fine)',
   },
   {
     name: 'Sketchfab',

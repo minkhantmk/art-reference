@@ -20,6 +20,8 @@ export type LocalModelRecord = {
   size: number
   /** Milliseconds since 1970: when it was stored or last opened. */
   updatedAt: number
+  /** Quarter turns about the X axis from "Rotate 90°", for files that arrive lying down. Missing means 0. */
+  turns?: number
   version: 1
 }
 
@@ -118,6 +120,18 @@ export async function readLocalModel(id: string): Promise<{ record: LocalModelRe
   ])
   if (!record || !buffer) throw new Error("That local model isn't stored in this browser any more.")
   return { record: await touch(record), buffer }
+}
+
+/** Turns a stored model another quarter turn about X; returns how many it has now (0–3). */
+export async function turnLocalModel(id: string): Promise<number> {
+  const database = await openDb()
+  const record = await done<LocalModelRecord | undefined>(database.transaction(MODELS).objectStore(MODELS).get(id))
+  if (!record) throw new Error("That local model isn't stored in this browser any more.")
+  const turns = ((record.turns ?? 0) + 1) % 4
+  const transaction = database.transaction(MODELS, 'readwrite')
+  transaction.objectStore(MODELS).put({ ...record, turns })
+  await committed(transaction)
+  return turns
 }
 
 /** Every stored local model, most recently opened first. */

@@ -52,6 +52,10 @@ _Avoid_: History, library
 A CC0 model loaded straight from Poly Haven's site through "Find models…". It needs an internet connection and isn't stored.
 _Avoid_: Online model, remote model, stock model
 
+**Scan**:
+A sculpture scan from Three D Scans (or any .stl or .obj you open). It's simplified to at most 500k triangles, stood upright and turned into a GLB in the browser, then kept as a local model. Shape only, no colour.
+_Avoid_: Statue (not every scan is one), mesh, import
+
 **Pose**:
 The joint angles of a figure at one moment.
 _Avoid_: Animation, posture

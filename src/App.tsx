@@ -23,7 +23,7 @@ import { TrackCameraOrientation } from './stage/TrackCameraOrientation'
 import { StudyEffect } from './stage/StudyEffect'
 import { nextValueMode } from './stage/valueMode'
 import { readStartingView, writeView, type ViewState } from './state/viewState'
-import { deleteLocalModel, listLocalModels, type LocalModelRecord } from './storage/localModels'
+import { deleteLocalModel, listLocalModels, turnLocalModel, type LocalModelRecord } from './storage/localModels'
 import { AnimationControls } from './ui/AnimationControls'
 import { FigureControls } from './ui/FigureControls'
 import { PoseControls } from './ui/PoseControls'
@@ -195,6 +195,15 @@ export default function App() {
     (id: string) => runLoad(() => openStoredModel(id)).then(refreshRecent),
     [runLoad, refreshRecent],
   )
+  // Stored with the model, then reopened so the camera reframes it standing up.
+  const turnModel = useCallback(() => {
+    const ref = model.ref
+    if (ref?.kind !== 'local') return
+    void runLoad(async () => {
+      await turnLocalModel(ref.id)
+      return openStoredModel(ref.id)
+    })
+  }, [model.ref, runLoad])
   const deleteRecent = useCallback(
     (id: string) => {
       deleteLocalModel(id).then(refreshRecent, (err: unknown) => setError(String(err)))
@@ -443,6 +452,7 @@ export default function App() {
         onOpenRecent={(id) => void openRecent(id)}
         onDeleteRecent={deleteRecent}
         onFindModels={() => setFindingModels(true)}
+        onTurnModel={turnModel}
       >
         {model.figure && <FigureControls body={body} onChange={setBody} />}
         {model.figure && <PoseControls figure={model.figure} pose={pose} onPoseChange={setPose} joint={joint} onJointChange={setJoint} limits={limits} onLimitsChange={setLimits} />}
@@ -476,6 +486,7 @@ export default function App() {
           onPickPolyHaven={(picked, resolution) =>
             void runLoad((signal) => loadPolyHavenModel(picked, resolution, signal))
           }
+          onOpenFile={(file) => void openFile(file)}
         />
       )}
       {dragging && <div className="drop-overlay">Drop to load the model</div>}

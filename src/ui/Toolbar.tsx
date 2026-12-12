@@ -1,5 +1,6 @@
 import { useRef, type ReactNode } from 'react'
 import { BASIC_SHAPES, type BasicShape } from '../models/basicShapes'
+import { OPENABLE_FILES } from '../models/loadLocalModel'
 import type { StageModel } from '../models/model'
 import type { LocalModelRecord } from '../storage/localModels'
 
@@ -14,12 +15,14 @@ type Props = {
   onOpenRecent: (id: string) => void
   onDeleteRecent: (id: string) => void
   onFindModels: () => void
+  /** Turns the local model on stage a quarter turn, for files that arrive lying down. */
+  onTurnModel: () => void
   /** Model-specific controls under the status line, e.g. its animations. */
   children?: ReactNode
 }
 
 export function Toolbar(props: Props) {
-  const { model, status, onPickShape, onPickFigure, onOpenFile, onFindModels, children } = props
+  const { model, status, onPickShape, onPickFigure, onOpenFile, onFindModels, onTurnModel, children } = props
   const { recent, onOpenRecent, onDeleteRecent } = props
   const fileInput = useRef<HTMLInputElement>(null)
 
@@ -58,7 +61,7 @@ export function Toolbar(props: Props) {
         <input
           ref={fileInput}
           type="file"
-          accept=".glb,.gltf,model/gltf-binary,model/gltf+json"
+          accept={OPENABLE_FILES}
           hidden
           onChange={(event) => {
             const file = event.target.files?.[0]
@@ -71,12 +74,22 @@ export function Toolbar(props: Props) {
         {status.loading
           ? 'Loading…'
           : model.source === 'local'
-            ? model.name
+            ? [model.name, model.note].filter(Boolean).join(' · ')
             : model.source === 'poly-haven'
               ? `${model.name} (Poly Haven, CC0)`
             : model.figure
               ? 'Figure (MakeHuman, CC0)'
-              : 'Drop a .glb file anywhere to load it'}
+              : 'Drop a .glb, .stl, .obj or a zipped scan anywhere to load it'}
+        {!status.loading && model.ref?.kind === 'local' && (
+          <button
+            type="button"
+            className="small-button"
+            title="Turn the model a quarter turn forward, for files that arrive lying down"
+            onClick={onTurnModel}
+          >
+            Rotate 90°
+          </button>
+        )}
       </div>
       {children}
       {status.error && <div className="toolbar-error">{status.error}</div>}
