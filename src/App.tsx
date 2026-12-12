@@ -2,6 +2,7 @@ import { Grid, OrbitControls } from '@react-three/drei'
 import { Canvas } from '@react-three/fiber'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createBasicShape, type BasicShape } from './models/basicShapes'
+import { createAnimationPlayer } from './models/animationPlayer'
 import { setClay } from './models/clay'
 import { loadLocalModel } from './models/loadLocalModel'
 import { disposeModel, type StageModel } from './models/model'
@@ -9,10 +10,12 @@ import { loadPolyHavenModel } from './models/polyHaven'
 import { fitToStage } from './stage/fitToStage'
 import { KEY_LIGHT_DEFAULT, SHADOW_SOFTNESS, shadowRadius, toVector } from './stage/keyLight'
 import { Lens } from './stage/Lens'
+import { RunAnimation } from './stage/RunAnimation'
 import { TrackCameraOrientation } from './stage/TrackCameraOrientation'
 import { StudyEffect } from './stage/StudyEffect'
 import { NOTAN_THRESHOLD_DEFAULT, nextValueMode, type ValueMode } from './stage/valueMode'
 import { FOCAL_LENGTH } from './stage/focalLength'
+import { AnimationControls } from './ui/AnimationControls'
 import { FindModels } from './ui/FindModels'
 import { Toolbar } from './ui/Toolbar'
 import { ViewPanel } from './ui/ViewPanel'
@@ -42,22 +45,31 @@ export default function App() {
   // Mirrors the picture left to right (M), to match a canvas you've flipped.
   const [mirrored, setMirrored] = useState(false)
   const keyLightPosition = useMemo(() => toVector(keyLight).multiplyScalar(10), [keyLight])
+  // Before the fit: the player poses the model on its first frame, and the fit
+  // should measure that pose.
+  const player = useMemo(() => createAnimationPlayer(model.root, model.animations), [model])
   const fit = useMemo(() => fitToStage(model.root), [model.root])
+  const playerRef = useRef(player)
+  useEffect(() => {
+    playerRef.current = player
+  }, [player])
 
   // Once a new model is on screen, free the old one's GPU memory. Not an
   // effect cleanup: StrictMode runs those on mount, on a model still in use.
-  const shown = useRef(model)
+  const shown = useRef({ model, player })
   useEffect(() => {
-    if (shown.current === model) return
-    disposeModel(shown.current.root)
-    shown.current = model
-  }, [model])
+    if (shown.current.model === model) return
+    shown.current.player.dispose()
+    disposeModel(shown.current.model.root)
+    shown.current = { model, player }
+  }, [model, player])
 
   // Before paint, so a new model never flashes its own textures while clay is on.
   useLayoutEffect(() => setClay(model.root, clay), [model.root, clay])
 
-  // C toggles clay, V cycles value modes, Q squints and M mirrors the view,
-  // unless you're typing (e.g. searching in Find models).
+  // C toggles clay, V cycles value modes, Q squints, M mirrors the view and
+  // Space plays the animation, unless you're typing (e.g. searching in Find
+  // models).
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.metaKey || event.ctrlKey || event.altKey) return
@@ -65,6 +77,13 @@ export default function App() {
       // Nor while a dialog (Find models) is open: clay would change behind it.
       if (target.closest('input, textarea, select, dialog, [contenteditable="true"]')) return
       const key = event.key.toLowerCase()
+      // Space plays or pauses the model's animation, unless a button has focus
+      // (Space already clicks it).
+      if (key === ' ' && !target.closest('button')) {
+        event.preventDefault()
+        const { playing, clips } = playerRef.current.get()
+        if (clips.length > 0) playerRef.current.setPlaying(!playing)
+      }
       if (key === 'c') setClayOn((on) => !on)
       if (key === 'v') setValueMode(nextValueMode)
       if (key === 'q') setSquint((on) => !on)
@@ -179,6 +198,7 @@ export default function App() {
         {/* Fill: weak and cool, lifts the shadow side. */}
         <hemisphereLight args={['#c9dcff', '#3a3530', 0.4]} />
 
+        <RunAnimation player={player} />
         <group scale={fit.scale} position={fit.position}>
           <primitive object={model.root} />
         </group>
@@ -210,7 +230,9 @@ export default function App() {
         onPickShape={pickShape}
         onOpenFile={(file) => void openFile(file)}
         onFindModels={() => setFindingModels(true)}
-      />
+      >
+        <AnimationControls player={player} />
+      </Toolbar>
       <ViewPanel
         focalLength={focalLength}
         onFocalLengthChange={setFocalLength}

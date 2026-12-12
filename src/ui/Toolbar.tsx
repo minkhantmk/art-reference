@@ -1,4 +1,4 @@
-import { useRef } from 'react'
+import { useRef, type ReactNode } from 'react'
 import { BASIC_SHAPES, type BasicShape } from '../models/basicShapes'
 import type { StageModel } from '../models/model'
 
@@ -8,9 +8,11 @@ type Props = {
   onPickShape: (shape: BasicShape) => void
   onOpenFile: (file: File) => void
   onFindModels: () => void
+  /** Model-specific controls under the status line, e.g. its animations. */
+  children?: ReactNode
 }
 
-export function Toolbar({ model, status, onPickShape, onOpenFile, onFindModels }: Props) {
+export function Toolbar({ model, status, onPickShape, onOpenFile, onFindModels, children }: Props) {
   const fileInput = useRef<HTMLInputElement>(null)
 
   return (
@@ -55,6 +57,7 @@ export function Toolbar({ model, status, onPickShape, onOpenFile, onFindModels }
               ? `${model.name} (Poly Haven, CC0)`
               : 'Drop a .glb file anywhere to load it'}
       </div>
+      {children}
       {status.error && <div className="toolbar-error">{status.error}</div>}
     </div>
   )

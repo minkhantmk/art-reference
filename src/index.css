@@ -87,6 +87,21 @@ body {
   width: 160px;
 }
 
+.animation-controls {
+  align-items: center;
+}
+
+.panel select {
+  min-height: 36px;
+  max-width: 220px;
+  padding: 0 8px;
+  border: 1px solid #555;
+  border-radius: 6px;
+  background: #383838;
+  color: inherit;
+  font: inherit;
+}
+
 .value-steps {
   align-items: center;
 }

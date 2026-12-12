@@ -6,6 +6,8 @@ export type StageModel = {
   source: 'built-in' | 'local' | 'poly-haven'
   name: string
   root: THREE.Object3D
+  /** Poses and animations stored in the file; empty for most models. */
+  animations: THREE.AnimationClip[]
 }
 
 /** Turns on shadows for every mesh, so any model takes the key light the same way. */

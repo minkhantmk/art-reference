@@ -17,7 +17,7 @@ export async function loadLocalModel(file: File): Promise<StageModel> {
   try {
     const gltf = await loader.parseAsync(buffer, '')
     enableShadows(gltf.scene)
-    return { source: 'local', name: file.name, root: gltf.scene }
+    return { source: 'local', name: file.name, root: gltf.scene, animations: gltf.animations }
   } catch (error) {
     const reason = error instanceof Error ? error.message : String(error)
     throw new Error(

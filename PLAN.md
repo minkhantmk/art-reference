@@ -5,8 +5,8 @@ A personal 3D reference viewer for drawing and painting practice. Terms are defi
 ## Status
 
 Updated: 2026-12-13
-MVP feature-complete (steps 1–6) plus the Poly Haven "Find models…" dialog, mirror flip (M), and value modes Off / Grey / 2 / 3 / 5 (V) with Squint (Q), and light presets with a shadow-softness slider; all pushed and deployed, none of it checked in a browser by hand yet.
-Next: the rest of the agreed batch, in order: the built-in figure with Posing A (waiting on the two Quaternius zips in ~/Downloads), then saving the state. Then the browser check on laptop and iPad, and a week of drawing from it.
+MVP feature-complete (steps 1–6) plus the Poly Haven "Find models…" dialog, mirror flip (M), and value modes Off / Grey / 2 / 3 / 5 (V) with Squint (Q), light presets with a shadow-softness slider, and Posing A (play, pause or scrub a file's own animations; Space plays); all pushed and deployed, none of it checked in a browser by hand yet.
+Next: the rest of the agreed batch: the built-in figure (waiting on the two Quaternius zips in ~/Downloads), then saving the state. Then the browser check on laptop and iPad, and a week of drawing from it.
 
 ## Goals
 
@@ -107,3 +107,4 @@ All must be CC0 or self-made. Basic shapes (cube, sphere, cylinder, cone, torus)
 - 2026-12-13: Headless Chrome screenshots (puppeteer-core in the session scratchpad, against the dev server) are good enough to check shader output by eye; they don't replace the laptop and iPad check.
 - 2026-12-13: Light presets are Butterfly, Loop, Rembrandt, Split and Rim (Butterfly added to the plan's four: cheap and the classic portrait light). They're aimed relative to the model's front (+z), and picking one only moves the light ball.
 - 2026-12-13: Shadow softness (0–100, default 30) widens the PCF radius on a tighter shadow camera (±4 units around the stage). three's PCF takes only 5 taps, which is grainy when wide, so `installSmootherShadows()` patches its shadow chunk to 32 taps at startup and warns (falling back to three's own) if a three upgrade changes that code. Rejected: variance shadow maps, which blur smoothly but leak light through a model's own shadows once blurred (a torus lost its inner-ring shadow), and self-shadows are what you draw from. Rejected for now: drei's SoftShadows (PCSS); it patches the same chunk more invasively. Only cast shadows soften, not the terminator. Very low lights (Split) can push a long floor shadow past the shadow camera, where it ends abruptly.
+- 2026-12-13: Posing A: an animation player per model (a plain store, like the camera orientation, so playback doesn't re-render the app). A model loads paused on the first frame of its first clip, and is fitted to the stage in that pose, not its bind pose. The controls (clip menu, play/pause, scrub slider) sit under the toolbar's status line and only show when the file has clips. Scrubbing pauses. Space plays or pauses unless a button has focus. No speed control or looping options yet.
