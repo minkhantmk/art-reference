@@ -18,6 +18,10 @@ _Avoid_: Camera preset, angle, snapshot
 How wide or tight the virtual lens is, in mm. It controls how strong the perspective distortion looks.
 _Avoid_: FOV, zoom
 
+**Fisheye**:
+The view bent like a fisheye lens of the same focal length: straight lines bow, the edges show more. Without it the lens is rectilinear (straight lines stay straight).
+_Avoid_: Barrel distortion, wide angle (that's just a short focal length)
+
 ### Models
 
 **Built-in model**:

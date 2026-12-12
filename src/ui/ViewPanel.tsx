@@ -21,6 +21,8 @@ type Props = {
   onNotanThresholdChange: (threshold: number) => void
   mirrored: boolean
   onMirroredChange: (on: boolean) => void
+  fisheye: boolean
+  onFisheyeChange: (on: boolean) => void
   background: string
   onBackgroundChange: (color: string) => void
 }
@@ -31,6 +33,7 @@ export function ViewPanel(props: Props) {
   const { valueMode, onValueModeChange, notanThreshold, onNotanThresholdChange } = props
   const { squint, onSquintChange, mirrored, onMirroredChange } = props
   const { shadowSoftness, onShadowSoftnessChange, background, onBackgroundChange } = props
+  const { fisheye, onFisheyeChange } = props
   return (
     <div className="panel view-panel">
       <div className="light-group">
@@ -65,7 +68,12 @@ export function ViewPanel(props: Props) {
           </label>
         </div>
       </div>
-      <LensControl focalLength={focalLength} onChange={onFocalLengthChange} />
+      <LensControl
+        focalLength={focalLength}
+        onChange={onFocalLengthChange}
+        fisheye={fisheye}
+        onFisheyeChange={onFisheyeChange}
+      />
       <div className="panel-row">
         <button
           type="button"

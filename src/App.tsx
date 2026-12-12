@@ -1,6 +1,6 @@
 import { OrbitControls } from '@react-three/drei'
-import { Canvas, type RootState } from '@react-three/fiber'
-import type * as THREE from 'three'
+import { Canvas, events as pointerEvents, type RootState } from '@react-three/fiber'
+import * as THREE from 'three'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createBasicShape, type BasicShape } from './models/basicShapes'
 import { createAnimationPlayer } from './models/animationPlayer'
@@ -11,6 +11,7 @@ import { createEmptyModel, disposeModel, type StageModel } from './models/model'
 import type { ModelRef } from './models/modelRef'
 import { loadPolyHavenModel } from './models/polyHaven'
 import { fitToStage } from './stage/fitToStage'
+import { fisheyeToCamera, tanHalfDiagonal } from './stage/fisheye'
 import { FrameModel } from './stage/FrameModel'
 import { PoseGizmo } from './stage/PoseGizmo'
 import { shadowRadius, toVector } from './stage/keyLight'
@@ -61,6 +62,12 @@ export default function App() {
   const [notanThreshold, setNotanThreshold] = useState(start.view.notanThreshold)
   // Mirrors the picture left to right (M), to match a canvas you've flipped.
   const [mirrored, setMirrored] = useState(start.view.mirrored)
+  // Bends the picture like a fisheye lens (F); clicks are bent to match.
+  const [fisheye, setFisheye] = useState(start.view.fisheye)
+  const fisheyeRef = useRef(fisheye)
+  useEffect(() => {
+    fisheyeRef.current = fisheye
+  }, [fisheye])
   const [background, setBackground] = useState(start.view.background)
   // The figure's body sliders, kept while other models are on stage.
   const [body, setBody] = useState(start.view.body)
@@ -126,6 +133,7 @@ export default function App() {
       if (key === 'v') setValueMode(nextValueMode)
       if (key === 'q') setSquint((on) => !on)
       if (key === 'm') setMirrored((on) => !on)
+      if (key === 'f') setFisheye((on) => !on)
       if (key === 'escape') setJoint(null)
     }
     window.addEventListener('keydown', onKeyDown)
@@ -233,6 +241,7 @@ export default function App() {
         notanThreshold,
         squint,
         mirrored,
+        fisheye,
         background,
         body,
         pose,
@@ -256,7 +265,7 @@ export default function App() {
   }, [])
   useEffect(
     () => saveSoon.later(),
-    [saveSoon, model, focalLength, clay, keyLight, shadowSoftness, valueMode, notanThreshold, squint, mirrored, background, body, pose],
+    [saveSoon, model, focalLength, clay, keyLight, shadowSoftness, valueMode, notanThreshold, squint, mirrored, fisheye, background, body, pose],
   )
   useEffect(() => player.subscribe(saveSoon.later), [player, saveSoon])
   useEffect(() => {
@@ -315,6 +324,20 @@ export default function App() {
         camera={{ position: [4.2, 2.5, 5.6] }}
         onCreated={(state) => {
           getThree.current = state.get
+        }}
+        events={(store) => {
+          const manager = pointerEvents(store)
+          return {
+            ...manager,
+            // With the fisheye on, aim each click through the same bend as the picture.
+            compute(event, state) {
+              manager.compute?.(event, state, undefined)
+              if (!fisheyeRef.current || !(state.camera instanceof THREE.PerspectiveCamera)) return
+              // Outside the fisheye's picture, aim far off to the side so nothing is hit.
+              if (!fisheyeToCamera(state.pointer, state.camera.aspect, tanHalfDiagonal(state.camera))) state.pointer.set(1e6, 1e6)
+              state.raycaster.setFromCamera(state.pointer, state.camera)
+            },
+          }
         }}
         onPointerMissed={(event) => {
           // A click on empty space hides the rings; letting go of a ring isn't one.
@@ -381,8 +404,14 @@ export default function App() {
           <planeGeometry args={[20, 20]} />
           <shadowMaterial opacity={0.35} />
         </mesh>
-        {(valueMode !== 'off' || squint) && (
-          <StudyEffect valueMode={valueMode} threshold={notanThreshold} squint={squint} background={background} />
+        {(valueMode !== 'off' || squint || fisheye) && (
+          <StudyEffect
+            valueMode={valueMode}
+            threshold={notanThreshold}
+            squint={squint}
+            fisheye={fisheye}
+            background={background}
+          />
         )}
 
         <OrbitControls makeDefault onEnd={saveSoon.later} />
@@ -421,6 +450,8 @@ export default function App() {
         onNotanThresholdChange={setNotanThreshold}
         mirrored={mirrored}
         onMirroredChange={setMirrored}
+        fisheye={fisheye}
+        onFisheyeChange={setFisheye}
         background={background}
         onBackgroundChange={setBackground}
       />
