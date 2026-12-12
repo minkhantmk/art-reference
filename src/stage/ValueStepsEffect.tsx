@@ -33,7 +33,8 @@ function createValueStepsFilter(gl: THREE.WebGLRenderer, scene: THREE.Scene, cam
   // 4× multisampling keeps model edges as smooth as the normal canvas.
   const target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 })
   const composer = new EffectComposer(gl, target)
-  composer.addPass(new RenderPass(scene, camera))
+  // Cleared to transparent, so the filter can tell the model from empty space.
+  composer.addPass(new RenderPass(scene, camera, undefined, new THREE.Color(0, 0, 0), 0))
   composer.addPass(new OutputPass()) // tone mapping and sRGB, as on screen
   const pass = new ShaderPass(valueStepsShader)
   composer.addPass(pass)
@@ -46,7 +47,13 @@ function createValueStepsFilter(gl: THREE.WebGLRenderer, scene: THREE.Scene, cam
       composer.setPixelRatio(gl.getPixelRatio())
       composer.setSize(width, height)
     },
-    render: (delta: number) => composer.render(delta),
+    render(delta: number) {
+      // The scene's own background would fill the alpha the filter relies on.
+      const background = scene.background
+      scene.background = null
+      composer.render(delta)
+      scene.background = background
+    },
     dispose() {
       pass.dispose()
       composer.dispose()
