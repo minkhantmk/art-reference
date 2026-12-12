@@ -20,6 +20,7 @@ import { shadowRadius, toVector } from './stage/keyLight'
 import { Lens } from './stage/Lens'
 import { RunAnimation } from './stage/RunAnimation'
 import { TrackCameraOrientation } from './stage/TrackCameraOrientation'
+import { TrackpadPan } from './stage/TrackpadPan'
 import { StudyEffect } from './stage/StudyEffect'
 import { nextValueMode } from './stage/valueMode'
 import { readStartingView, writeView, type ViewState } from './state/viewState'
@@ -442,6 +443,7 @@ export default function App() {
         )}
 
         <OrbitControls makeDefault onEnd={saveSoon.later} />
+        <TrackpadPan onEnd={saveSoon.later} />
         <FrameModel fit={fit} saved={model.restoredView?.camera ?? null} />
       </Canvas>
 
