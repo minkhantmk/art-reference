@@ -35,7 +35,8 @@ export function FindModels({ onClose, onPickPolyHaven }: Props) {
   )
 
   useEffect(() => {
-    dialog.current?.showModal()
+    // StrictMode runs this twice in dev; older Safari throws on a second showModal.
+    if (!dialog.current?.open) dialog.current?.showModal()
   }, [])
 
   useEffect(() => {

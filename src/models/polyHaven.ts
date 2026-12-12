@@ -36,7 +36,8 @@ type ApiFiles = {
   gltf?: Record<string, { gltf?: ApiFile & { include?: Record<string, ApiFile> } }>
 }
 
-async function getJson<T>(url: string): Promise<T> {
+/** Fetches from Poly Haven, turning network failures and error statuses into readable errors. */
+async function fetchOk(url: string): Promise<Response> {
   let response: Response
   try {
     response = await fetch(url)
@@ -44,7 +45,11 @@ async function getJson<T>(url: string): Promise<T> {
     throw new Error("Couldn't reach Poly Haven. Check your internet connection.", { cause: error })
   }
   if (!response.ok) throw new Error(`Poly Haven answered ${response.status} for ${url}.`)
-  return (await response.json()) as T
+  return response
+}
+
+async function getJson<T>(url: string): Promise<T> {
+  return (await (await fetchOk(url)).json()) as T
 }
 
 // Fetched once per session; a failed fetch is forgotten so opening again retries.
@@ -91,8 +96,11 @@ export async function loadPolyHavenModel(
   const manager = new LoadingManager()
   manager.setURLModifier((url) => (include[url] ?? include[decodeURIComponent(url)])?.url ?? url)
 
+  // Fetched outside the try below: its errors are already readable. A missing
+  // file answers 404 with a JSON body, which would otherwise reach the glTF
+  // parser and fail with a misleading "unsupported asset" message.
+  const gltfJson = await (await fetchOk(entry.url)).text()
   try {
-    const gltfJson = await (await fetch(entry.url)).text()
     // An empty path leaves relative URIs as they are, so they match `include`'s keys.
     const gltf = await createGltfLoader(manager).parseAsync(gltfJson, '')
     enableShadows(gltf.scene)

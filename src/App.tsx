@@ -56,7 +56,8 @@ export default function App() {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.metaKey || event.ctrlKey || event.altKey) return
       const target = event.target as HTMLElement
-      if (target.closest('input, textarea, select, [contenteditable="true"]')) return
+      // Nor while a dialog (Find models) is open: clay would change behind it.
+      if (target.closest('input, textarea, select, dialog, [contenteditable="true"]')) return
       const key = event.key.toLowerCase()
       if (key === 'c') setClayOn((on) => !on)
       if (key === 'v') setValueSteps(nextValueSteps)
