@@ -5,8 +5,8 @@ A personal 3D reference viewer for drawing and painting practice. Terms are defi
 ## Status
 
 Updated: 2026-12-12
-MVP step 1 done (not yet checked in a browser by hand): built-in basic shapes (cube, sphere, cylinder, cone, torus) and local GLB models, loaded by dragging them in or with the "Open model…" picker. Every model is fitted to the stage. Live at https://minkhantmk.github.io/art-reference/ (repo minkhantmk/art-reference, public; deploys from `main` via GitHub Actions); this step isn't pushed yet.
-Next: try it with a few real GLBs (a Sketchfab download, a Magic Poser export), then MVP step 2: focal-length slider (orbit, pan and zoom already work).
+MVP step 1 done (not yet checked in a browser by hand): built-in basic shapes (cube, sphere, cylinder, cone, torus) and local GLB models (Draco and meshopt compression supported), loaded by dragging them in or with the "Open model…" picker. Every model is fitted to the stage. Live at https://minkhantmk.github.io/art-reference/ (repo minkhantmk/art-reference, public; deploys from `main` via GitHub Actions); this step isn't pushed yet.
+Next: try it with a few real GLBs (a Sketchfab download, a Magic Poser export, and a Draco one: `npx @gltf-transform/cli draco in.glb out.glb` makes one), then MVP step 2: focal-length slider (orbit, pan and zoom already work).
 
 ## Goals
 
@@ -74,3 +74,5 @@ All must be CC0 or self-made. Basic shapes (cube, sphere, cylinder, cone, torus)
 - 2026-12-12: Every model is scaled so its largest side is 2 units, centred, and set on the ground, so one set of lights, grid and camera works whatever unit the file uses. The fit is applied to a wrapper group; the model's own transforms are left alone.
 - 2026-12-12: No Draco or meshopt decoders for now: drei fetches them from Google's CDN, which would break working offline. If real models need them, bundle the decoder files in `public/` instead.
 - 2026-12-12: Only self-contained files load (.glb, or a .gltf with embedded data); a .gltf with separate texture files fails with a message telling you to export a .glb.
+- 2026-12-12: Supersedes the "no Draco or meshopt" decision above: both are supported, with decoders bundled from three's own copy through Vite `?url` imports (no CDN, no copy script, always matching the installed three). The Draco decoder downloads only when a compressed file is first opened; meshopt (about 29 KB) is a normal import. KTX2 textures wait until a real file needs them.
+- 2026-12-12: The build also contains three's default Draco files (about 1 MB, never fetched) because DRACOLoader refers to them in its own code. When the app becomes installable (PWA), leave `draco_decoder-*.js` and the unused general-build files out of the offline cache.
