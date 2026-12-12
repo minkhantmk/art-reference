@@ -85,6 +85,8 @@ export default function App() {
   }, [])
   // The joint whose rotation rings are showing.
   const [joint, setJoint] = useState<string | null>(null)
+  // Hands and feet are dragged to a point (Move) unless you switch to their rings (Rotate).
+  const [moveEnds, setMoveEnds] = useState(true)
   // Set while a ring is dragged, so letting go doesn't count as a click on
   // empty space (which hides the rings).
   const draggingRing = useRef(false)
@@ -411,6 +413,7 @@ export default function App() {
             figure={model.figure}
             joint={joint}
             limits={limits}
+            move={moveEnds}
             onDragStart={() => {
               draggingRing.current = true
             }}
@@ -455,7 +458,7 @@ export default function App() {
         onTurnModel={turnModel}
       >
         {model.figure && <FigureControls body={body} onChange={setBody} />}
-        {model.figure && <PoseControls figure={model.figure} pose={pose} onPoseChange={setPose} joint={joint} onJointChange={setJoint} limits={limits} onLimitsChange={setLimits} />}
+        {model.figure && <PoseControls figure={model.figure} pose={pose} onPoseChange={setPose} joint={joint} onJointChange={setJoint} limits={limits} onLimitsChange={setLimits} move={moveEnds} onMoveChange={setMoveEnds} />}
         <AnimationControls player={player} />
       </Toolbar>
       <ViewPanel

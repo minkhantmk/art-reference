@@ -36,6 +36,10 @@ _Avoid_: Mannequin (that's the jointed wooden kind), avatar, character
 How far each of the figure's joints can turn, like a real body. "Any angle" turns them off.
 _Avoid_: Constraints, clamps
 
+**Move (hands and feet)**:
+Dragging a hand or foot to a point with arrows; the arm or leg bends to follow (IK). Rotate brings back its rings.
+_Avoid_: Pin, effector
+
 **Body sliders**:
 The figure's sex, muscle and weight controls, mixed the way MakeHuman mixes them.
 _Avoid_: Morphs, shape keys, blend shapes (those are how they're stored)

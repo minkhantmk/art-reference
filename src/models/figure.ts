@@ -28,7 +28,17 @@ export type FigureRig = {
   jointMoved(name: string): void
   /** Joint limits on (the default) or off ("Any angle"). Applies from the next pose or move. */
   setLimits(on: boolean): void
+  /**
+   * Moves a hand or foot (`hand_l`, `foot_r`, …) towards a point in world
+   * space by bending its arm or leg (two-bone IK). The elbow or knee stays in
+   * its bend plane, the hand or foot keeps its orientation, and the joints
+   * keep to their limits; then the feet go back on the floor.
+   */
+  reachTo(name: string, target: THREE.Vector3): void
 }
+
+/** Joints that can be dragged to a point: the end of an arm or leg. */
+export const isReachable = (joint: string) => /^(hand|foot)_[lr]$/.test(joint)
 
 type Level = 'min' | 'average' | 'max'
 type TargetInfo = { name: string; kind: 'gender' | 'universal'; gender: 'female' | 'male'; muscle?: Level; weight?: Level }
@@ -182,6 +192,77 @@ function createFigureRig(mesh: THREE.SkinnedMesh): FigureRig {
     }
   }
 
+  // Scratch space for reachTo.
+  const ik = {
+    a: new THREE.Vector3(),
+    b: new THREE.Vector3(),
+    c: new THREE.Vector3(),
+    u: new THREE.Vector3(),
+    v: new THREE.Vector3(),
+    axis: new THREE.Vector3(),
+    along: new THREE.Vector3(),
+    across: new THREE.Vector3(),
+    to: new THREE.Vector3(),
+    q: new THREE.Quaternion(),
+    world: new THREE.Quaternion(),
+    end: new THREE.Quaternion(),
+  }
+  const wrap = (angle: number) => Math.atan2(Math.sin(angle), Math.cos(angle))
+
+  /** One pass of two-bone IK: bend the middle joint to the right reach, then swing the chain at its root. */
+  function reachOnce(upper: number, lower: number, end: number, target: THREE.Vector3) {
+    const { a, b, c, u, v, axis, along, across, to, q, world } = ik
+    bones[end].updateWorldMatrix(true, false)
+    bones[upper].getWorldPosition(a)
+    bones[lower].getWorldPosition(b)
+    bones[end].getWorldPosition(c)
+    const upperLength = a.distanceTo(b)
+    const lowerLength = b.distanceTo(c)
+    const reach = Math.min(
+      (upperLength + lowerLength) * 0.999,
+      Math.max(Math.abs(upperLength - lowerLength) * 1.001, a.distanceTo(target)),
+    )
+
+    // The middle joint bends about its own X axis (elbow and knee are hinges).
+    // Turning it by φ about that axis puts the end at distance `reach` when
+    // u·v(φ) = s, which has two solutions: take the one that bends the natural way.
+    bones[upper].getWorldQuaternion(world)
+    axis.set(1, 0, 0).applyQuaternion(world.multiply(restLocal[lower])).normalize()
+    u.subVectors(b, a)
+    v.subVectors(c, b)
+    along.copy(axis).multiplyScalar(axis.dot(v))
+    across.subVectors(v, along)
+    const p = u.dot(across)
+    const r = u.dot(to.crossVectors(axis, across))
+    const s = (reach * reach - u.lengthSq() - v.lengthSq()) / 2 - u.dot(along)
+    const size = Math.hypot(p, r)
+    if (size > 1e-9) {
+      const middle = Math.atan2(r, p)
+      const spread = Math.acos(Math.min(1, Math.max(-1, s / size)))
+      euler.setFromQuaternion(userTurn(lower, q), 'XYZ')
+      const range = jointLimit(bones[lower].name)?.x ?? [0, 150]
+      const outside = (phi: number) => {
+        const x = wrap(euler.x + phi) / degrees
+        return Math.max(0, range[0] - x, x - range[1])
+      }
+      const [phi] = [wrap(middle + spread), wrap(middle - spread)].sort(
+        (m, n) => outside(m) - outside(n) || Math.abs(m) - Math.abs(n),
+      )
+      // Turning about the joint's rest X axis comes before its own turn.
+      setUserTurn(lower, turn.setFromAxisAngle(along.set(1, 0, 0), phi).multiply(q))
+      clampBone(lower)
+    }
+
+    // Swing the whole limb at its root so the end points at the target.
+    bones[end].updateWorldMatrix(true, false)
+    bones[end].getWorldPosition(c)
+    q.setFromUnitVectors(u.subVectors(c, a).normalize(), v.subVectors(target, a).normalize())
+    bones[upper].getWorldQuaternion(world).premultiply(q)
+    bones[parents[upper]].getWorldQuaternion(ik.end)
+    bones[upper].quaternion.copy(ik.end.invert().multiply(world))
+    clampBone(upper)
+  }
+
   function ground() {
     mesh.parent?.updateWorldMatrix(true, true)
     const box = new THREE.Box3()
@@ -205,6 +286,28 @@ function createFigureRig(mesh: THREE.SkinnedMesh): FigureRig {
 
     setLimits(on) {
       limitsOn = on
+    },
+
+    reachTo(name, target) {
+      const end = indexOf.get(name)
+      if (end === undefined || !isReachable(name)) return
+      const lower = parents[end]
+      const upper = parents[lower]
+      if (lower < 0 || upper < 0) return
+      bones[end].updateWorldMatrix(true, false)
+      const endRotation = bones[end].getWorldQuaternion(new THREE.Quaternion())
+      const arm = name.startsWith('hand_')
+      // The shoulder follow moves the arm's root, so solve again after it.
+      for (let pass = 0; pass < (arm ? 3 : 1); pass++) {
+        reachOnce(upper, lower, end, target)
+        if (arm) followShoulders()
+      }
+      // The hand or foot keeps the orientation it had in the world.
+      bones[lower].updateWorldMatrix(true, false)
+      bones[lower].getWorldQuaternion(ik.world)
+      bones[end].quaternion.copy(ik.world.invert().multiply(endRotation))
+      clampBone(end)
+      ground()
     },
 
     bone: (name) => byName.get(name),

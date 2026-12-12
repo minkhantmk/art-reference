@@ -1,5 +1,5 @@
 import { FIGURE_POSES } from '../models/figurePoses'
-import type { FigureRig } from '../models/figure'
+import { isReachable, type FigureRig } from '../models/figure'
 import { handCurl, jointLabel, REST_POSE, withHandCurl, type Pose } from '../models/figurePose'
 
 type Props = {
@@ -12,10 +12,13 @@ type Props = {
   /** Joint limits on; off lets every joint turn any way. */
   limits: boolean
   onLimitsChange: (on: boolean) => void
+  /** Hands and feet: drag to a point (true) or turn with rings. */
+  move: boolean
+  onMoveChange: (move: boolean) => void
 }
 
 /** Preset poses and the picked joint's controls. Shown only while the figure is on stage. */
-export function PoseControls({ figure, pose, onPoseChange, joint, onJointChange, limits, onLimitsChange }: Props) {
+export function PoseControls({ figure, pose, onPoseChange, joint, onJointChange, limits, onLimitsChange, move, onMoveChange }: Props) {
   const side = joint ? (/_([lr])$/.exec(joint)?.[1] as 'l' | 'r' | undefined) : undefined
   const isHand = joint?.startsWith('hand_') && side
   const preset = FIGURE_POSES.findIndex((p) => samePose(p.pose, pose))
@@ -54,6 +57,28 @@ export function PoseControls({ figure, pose, onPoseChange, joint, onJointChange,
       {joint ? (
         <>
           <span className="pose-joint">{jointLabel(joint)}</span>
+          {isReachable(joint) && (
+            <div className="panel-row" role="group" aria-label="Drag or turn">
+              <button
+                type="button"
+                className="small-button"
+                aria-pressed={move}
+                title="Drag the hand or foot to a point; the arm or leg bends to follow"
+                onClick={() => onMoveChange(true)}
+              >
+                Move
+              </button>
+              <button
+                type="button"
+                className="small-button"
+                aria-pressed={!move}
+                title="Turn the hand or foot with rings"
+                onClick={() => onMoveChange(false)}
+              >
+                Rotate
+              </button>
+            </div>
+          )}
           <button
             type="button"
             className="small-button"
@@ -96,7 +121,7 @@ export function PoseControls({ figure, pose, onPoseChange, joint, onJointChange,
           </button>
         </>
       ) : (
-        <span className="pose-hint">Click a body part to bend it</span>
+        <span className="pose-hint">Click a body part to bend it, or a hand or foot to drag it</span>
       )}
     </div>
   )
