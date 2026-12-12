@@ -1,17 +1,7 @@
-import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js'
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
-import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js'
-// Bundled from three's own copy (not drei's CDN default), so the decoder
-// matches the installed three version and works offline. Vite emits these as
-// assets; they're fetched only the first time a Draco-compressed file loads.
-import dracoWasmUrl from 'three/examples/jsm/libs/draco/gltf/draco_decoder.wasm?url'
-import dracoWrapperUrl from 'three/examples/jsm/libs/draco/gltf/draco_wasm_wrapper.js?url'
+import { createGltfLoader } from './gltfLoader'
 import { enableShadows, type StageModel } from './model'
 
-// One loader for the whole session, so its decoder workers are reused.
-const loader = new GLTFLoader()
-  .setDRACOLoader(new DRACOLoader().setDecoderPath({ js: dracoWrapperUrl, wasm: dracoWasmUrl }))
-  .setMeshoptDecoder(MeshoptDecoder)
+const loader = createGltfLoader()
 
 /**
  * Reads a GLB (or a self-contained .gltf) from disk into a local model.

@@ -4,20 +4,23 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createBasicShape, type BasicShape } from './models/basicShapes'
 import { loadLocalModel } from './models/loadLocalModel'
 import { disposeModel, type StageModel } from './models/model'
+import { loadPolyHavenModel } from './models/polyHaven'
 import { fitToStage } from './stage/fitToStage'
 import { Lens } from './stage/Lens'
 import { FOCAL_LENGTH } from './stage/focalLength'
 import { LensControl } from './ui/LensControl'
+import { FindModels } from './ui/FindModels'
 import { Toolbar } from './ui/Toolbar'
 
-// MVP in progress: built-in basic shapes and local GLB models (drag in or
-// pick), a key light and a fill, orbit controls and a focal-length slider.
+// MVP in progress: built-in basic shapes, local GLB models (drag in or pick)
+// and Poly Haven models (Find models…), a key light and a fill, orbit controls and a focal-length slider.
 // The remaining MVP features (clay, value steps) are listed in PLAN.md.
 export default function App() {
   const [model, setModel] = useState<StageModel>(() => createBasicShape('sphere'))
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [dragging, setDragging] = useState(false)
+  const [findingModels, setFindingModels] = useState(false)
   // Kept when the model changes: the lens suits the kind of drawing, not the model.
   const [focalLength, setFocalLength] = useState(FOCAL_LENGTH.initial)
   const fit = useMemo(() => fitToStage(model.root), [model.root])
@@ -36,15 +39,15 @@ export default function App() {
     setError(null)
   }, [])
 
-  // A newer load replaces an older one that's still parsing.
+  // A newer load replaces an older one that's still loading.
   const latestLoad = useRef(0)
-  const openFile = useCallback(
-    async (file: File) => {
+  const runLoad = useCallback(
+    async (loadModel: () => Promise<StageModel>) => {
       const load = ++latestLoad.current
       setLoading(true)
       setError(null)
       try {
-        const next = await loadLocalModel(file)
+        const next = await loadModel()
         if (load === latestLoad.current) showModel(next)
         else disposeModel(next.root)
       } catch (err) {
@@ -55,6 +58,7 @@ export default function App() {
     },
     [showModel],
   )
+  const openFile = useCallback((file: File) => runLoad(() => loadLocalModel(file)), [runLoad])
 
   const pickShape = useCallback(
     (shape: BasicShape) => {
@@ -136,8 +140,17 @@ export default function App() {
         status={{ loading, error }}
         onPickShape={pickShape}
         onOpenFile={(file) => void openFile(file)}
+        onFindModels={() => setFindingModels(true)}
       />
       <LensControl focalLength={focalLength} onChange={setFocalLength} />
+      {findingModels && (
+        <FindModels
+          onClose={() => setFindingModels(false)}
+          onPickPolyHaven={(picked, resolution) =>
+            void runLoad(() => loadPolyHavenModel(picked, resolution))
+          }
+        />
+      )}
       {dragging && <div className="drop-overlay">Drop to load the model</div>}
     </>
   )

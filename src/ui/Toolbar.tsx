@@ -7,9 +7,10 @@ type Props = {
   status: { loading: boolean; error: string | null }
   onPickShape: (shape: BasicShape) => void
   onOpenFile: (file: File) => void
+  onFindModels: () => void
 }
 
-export function Toolbar({ model, status, onPickShape, onOpenFile }: Props) {
+export function Toolbar({ model, status, onPickShape, onOpenFile, onFindModels }: Props) {
   const fileInput = useRef<HTMLInputElement>(null)
 
   return (
@@ -30,6 +31,9 @@ export function Toolbar({ model, status, onPickShape, onOpenFile }: Props) {
         <button type="button" onClick={() => fileInput.current?.click()}>
           Open model…
         </button>
+        <button type="button" onClick={onFindModels}>
+          Find models…
+        </button>
         <input
           ref={fileInput}
           type="file"
@@ -47,7 +51,9 @@ export function Toolbar({ model, status, onPickShape, onOpenFile }: Props) {
           ? 'Loading…'
           : model.source === 'local'
             ? model.name
-            : 'Drop a .glb file anywhere to load it'}
+            : model.source === 'poly-haven'
+              ? `${model.name} (Poly Haven, CC0)`
+              : 'Drop a .glb file anywhere to load it'}
       </div>
       {status.error && <div className="toolbar-error">{status.error}</div>}
     </div>

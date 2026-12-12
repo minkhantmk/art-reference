@@ -57,7 +57,10 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
-.panel button {
+.panel button,
+.find-models button,
+.find-models input,
+.find-models select {
   /* 36px keeps it tappable on iPad without crowding the laptop view. */
   min-height: 36px;
   padding: 0 12px;
@@ -73,7 +76,8 @@ body {
   text-transform: capitalize;
 }
 
-.panel button:hover {
+.panel button:hover,
+.find-models button:hover {
   background: #444;
 }
 
@@ -102,4 +106,116 @@ body {
   background: rgb(0 0 0 / 0.45);
   font-size: 20px;
   pointer-events: none;
+}
+
+.find-models {
+  width: min(900px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+  padding: 0;
+  border: 1px solid #555;
+  border-radius: 10px;
+  background: #2f2f2f;
+  color: inherit;
+  font-size: 13px;
+  /* The body turns touch scrolling off for the orbit controls; the dialog needs it back. */
+  touch-action: pan-y;
+  overscroll-behavior: contain;
+}
+
+.find-models::backdrop {
+  background: rgb(0 0 0 / 0.5);
+}
+
+.find-models-body {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 16px;
+}
+
+.find-models h2,
+.find-models h3 {
+  margin: 0 0 6px;
+}
+
+.find-models h2 {
+  font-size: 18px;
+}
+
+.find-models h3 {
+  font-size: 15px;
+}
+
+.find-models-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.find-models-note {
+  margin: 0 0 8px;
+  color: #999;
+}
+
+.find-models-filters {
+  margin-bottom: 10px;
+}
+
+.find-models-filters input {
+  flex: 1 1 200px;
+  cursor: text;
+}
+
+.license-badge {
+  padding: 1px 6px;
+  border: 1px solid #666;
+  border-radius: 4px;
+  color: #bbb;
+  font-size: 11px;
+  font-weight: normal;
+}
+
+.model-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.model-grid button {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 6px;
+}
+
+.model-grid img {
+  width: 96px;
+  height: 96px;
+  object-fit: contain;
+}
+
+.model-grid span {
+  font-size: 12px;
+  line-height: 1.2;
+  text-align: center;
+}
+
+.source-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.source-list a {
+  color: #9cc2ff;
+  font-weight: 600;
 }

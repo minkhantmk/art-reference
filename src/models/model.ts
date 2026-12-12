@@ -1,8 +1,8 @@
 import * as THREE from 'three'
 
-/** What's on the stage: a built-in model or a local model, as a three.js object. */
+/** What's on the stage: a built-in, local or Poly Haven model, as a three.js object. */
 export type StageModel = {
-  source: 'built-in' | 'local'
+  source: 'built-in' | 'local' | 'poly-haven'
   name: string
   root: THREE.Object3D
 }

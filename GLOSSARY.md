@@ -28,6 +28,10 @@ _Avoid_: Default model, sample, stock model
 A model you loaded from your own disk. It's stored only in that browser and never in the site's repo.
 _Avoid_: Uploaded model, user model, custom model
 
+**Poly Haven model**:
+A CC0 model loaded straight from Poly Haven's site through "Find models…". It needs an internet connection and isn't stored.
+_Avoid_: Online model, remote model, stock model
+
 **Pose**:
 The joint angles of a figure at one moment.
 _Avoid_: Animation, posture

@@ -4,9 +4,9 @@ A personal 3D reference viewer for drawing and painting practice. Terms are defi
 
 ## Status
 
-Updated: 2026-12-12
-MVP steps 1 and 2 done; step 2 is committed but not pushed or checked in a browser by hand. You can load built-in basic shapes and local GLB models (Draco and meshopt supported) by dragging them in or with "Open model…"; every model is fitted to the stage. Orbit, pan and zoom, plus a focal-length slider (14–200 mm, quick picks 24/50/85) that dollies the camera so only the perspective changes. Live at https://minkhantmk.github.io/art-reference/ (repo minkhantmk/art-reference, public; deploys from `main` via GitHub Actions).
-Next: try it with a few real GLBs and the lens on iPad, then MVP step 3: clay toggle.
+Updated: 2026-12-13
+MVP steps 1, 2 and 6 done, plus an unplanned extra: a "Find models…" dialog that browses Poly Haven (CC0) and loads a model with one tap, and links to other model sources. The extra is committed but not checked in a browser by hand; nothing since the Draco/meshopt work is pushed. Built-in basic shapes, local GLB models (Draco and meshopt supported, drag in or "Open model…"), orbit, pan and zoom, and a focal-length slider (14–200 mm, quick picks 24/50/85) that dollies the camera so only the perspective changes. Live at https://minkhantmk.github.io/art-reference/ (repo minkhantmk/art-reference, public; deploys from `main` via GitHub Actions).
+Next: in a browser, try a few Poly Haven models (1k on iPad, 2k on laptop) and some local GLBs, check the dialog scrolls on iPad, then push. After that, MVP step 3: clay toggle.
 
 ## Goals
 
@@ -80,3 +80,7 @@ All must be CC0 or self-made. Basic shapes (cube, sphere, cylinder, cone, torus)
 - 2026-12-12: Focal length uses the full-frame convention, with 36 mm of film across the screen's longer side (three's `filmGauge`), so a portrait phone gets the same look as a landscape laptop.
 - 2026-12-12: Slider range is 14–200 mm on a logarithmic scale, with quick picks at 24, 50 and 85 mm. Below 14 is a fisheye toy; above 200 is the orthographic toggle's job (v1).
 - 2026-12-12: The focal length stays when you switch models, because the lens suits the kind of drawing, not the model. It isn't in the URL yet; that comes with the URL state in v1.
+- 2026-12-13: Added a "Find models…" dialog before the clay toggle, on purpose (a detour from MVP-first): finding usable models was the friction in the "try real models" step, especially on iPad.
+- 2026-12-13: Only Poly Haven loads inside the app: it has a public API with open cross-origin access, and everything on it is CC0. Its .gltf files point at buffers and textures in other folders, so loading maps each relative path to the download URL the API lists. Needs an internet connection; Poly Haven models aren't stored or cached yet.
+- 2026-12-13: Other sources (Quaternius, Kenney, MakeHuman, Three D Scans, Smithsonian 3D, Scan the World, Sketchfab, Mixamo) are links only: no API, zip downloads or non-glTF formats. Sketchfab's download API was rejected for now: it needs an OAuth sign-in with every site address registered, and its downloads are zips.
+- 2026-12-13: Poly Haven texture size defaults to 1k on touch devices and 2k otherwise; 4k is left out (too heavy for iPad, little gain for drawing).
