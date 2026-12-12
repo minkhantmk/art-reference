@@ -66,6 +66,16 @@ body {
   min-width: 40px;
 }
 
+.threshold-control {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.threshold-control input[type='range'] {
+  width: 160px;
+}
+
 .lens-control {
   display: flex;
   flex-direction: column;

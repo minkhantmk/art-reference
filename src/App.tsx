@@ -10,7 +10,7 @@ import { fitToStage } from './stage/fitToStage'
 import { KEY_LIGHT_DEFAULT, toVector } from './stage/keyLight'
 import { Lens } from './stage/Lens'
 import { TrackCameraOrientation } from './stage/TrackCameraOrientation'
-import { nextValueSteps, type ValueSteps } from './stage/valueSteps'
+import { NOTAN_THRESHOLD_DEFAULT, nextValueSteps, type ValueSteps } from './stage/valueSteps'
 import { ValueStepsEffect } from './stage/ValueStepsEffect'
 import { FOCAL_LENGTH } from './stage/focalLength'
 import { FindModels } from './ui/FindModels'
@@ -34,6 +34,7 @@ export default function App() {
   const [keyLight, setKeyLight] = useState(KEY_LIGHT_DEFAULT)
   // Also kept across models. 0 is off.
   const [valueSteps, setValueSteps] = useState<ValueSteps>(0)
+  const [notanThreshold, setNotanThreshold] = useState(NOTAN_THRESHOLD_DEFAULT)
   const keyLightPosition = useMemo(() => toVector(keyLight).multiplyScalar(10), [keyLight])
   const fit = useMemo(() => fitToStage(model.root), [model.root])
 
@@ -167,7 +168,7 @@ export default function App() {
             infiniteGrid
           />
         )}
-        {valueSteps > 0 && <ValueStepsEffect steps={valueSteps} />}
+        {valueSteps > 0 && <ValueStepsEffect steps={valueSteps} threshold={notanThreshold} />}
 
         <OrbitControls makeDefault target={[0, fit.height / 2, 0]} />
       </Canvas>
@@ -188,6 +189,8 @@ export default function App() {
         onKeyLightChange={setKeyLight}
         valueSteps={valueSteps}
         onValueStepsChange={setValueSteps}
+        notanThreshold={notanThreshold}
+        onNotanThresholdChange={setNotanThreshold}
       />
       {findingModels && (
         <FindModels

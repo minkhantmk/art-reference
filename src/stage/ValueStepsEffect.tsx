@@ -12,7 +12,7 @@ import { valueStepsShader } from './valueSteps'
  * value steps are on: while mounted it takes over rendering from R3F, and
  * unmounting hands it back, so normal rendering is untouched when it's off.
  */
-export function ValueStepsEffect({ steps }: { steps: number }) {
+export function ValueStepsEffect({ steps, threshold }: { steps: number; threshold: number }) {
   const gl = useThree((state) => state.gl)
   const scene = useThree((state) => state.scene)
   const camera = useThree((state) => state.camera)
@@ -22,6 +22,7 @@ export function ValueStepsEffect({ steps }: { steps: number }) {
   useEffect(() => () => filter.dispose(), [filter])
   useEffect(() => filter.setSize(size.width, size.height), [filter, size])
   useEffect(() => filter.setSteps(steps), [filter, steps])
+  useEffect(() => filter.setThreshold(threshold), [filter, threshold])
 
   // Priority 1 turns off R3F's own render while this is mounted.
   useFrame((_, delta) => filter.render(delta), 1)
@@ -42,6 +43,9 @@ function createValueStepsFilter(gl: THREE.WebGLRenderer, scene: THREE.Scene, cam
   return {
     setSteps(steps: number) {
       pass.uniforms.steps.value = steps
+    },
+    setThreshold(threshold: number) {
+      pass.uniforms.threshold.value = threshold
     },
     setSize(width: number, height: number) {
       composer.setPixelRatio(gl.getPixelRatio())

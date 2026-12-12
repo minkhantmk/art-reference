@@ -1,5 +1,5 @@
 import type { KeyLightDirection } from '../stage/keyLight'
-import { VALUE_STEPS, type ValueSteps } from '../stage/valueSteps'
+import { NOTAN_THRESHOLD_DEFAULT, VALUE_STEPS, type ValueSteps } from '../stage/valueSteps'
 import { LensControl } from './LensControl'
 import { LightBall } from './LightBall'
 
@@ -12,12 +12,14 @@ type Props = {
   onKeyLightChange: (light: KeyLightDirection) => void
   valueSteps: ValueSteps
   onValueStepsChange: (steps: ValueSteps) => void
+  notanThreshold: number
+  onNotanThresholdChange: (threshold: number) => void
 }
 
 /** How the model is viewed: key light, lens, surface and value steps. */
 export function ViewPanel(props: Props) {
   const { focalLength, onFocalLengthChange, clay, onClayChange, keyLight, onKeyLightChange } = props
-  const { valueSteps, onValueStepsChange } = props
+  const { valueSteps, onValueStepsChange, notanThreshold, onNotanThresholdChange } = props
   return (
     <div className="panel view-panel">
       <LightBall light={keyLight} onChange={onKeyLightChange} />
@@ -46,6 +48,22 @@ export function ViewPanel(props: Props) {
           </button>
         ))}
       </div>
+      {valueSteps === 2 && (
+        <label className="threshold-control">
+          <span className="lens-label">Threshold</span>
+          <input
+            type="range"
+            min={0}
+            max={100}
+            step={1}
+            value={notanThreshold}
+            title="Lightness where black turns white. Double-click resets to 50%."
+            onChange={(event) => onNotanThresholdChange(Number(event.target.value))}
+            onDoubleClick={() => onNotanThresholdChange(NOTAN_THRESHOLD_DEFAULT)}
+          />
+          <output className="lens-value">{notanThreshold}%</output>
+        </label>
+      )}
     </div>
   )
 }

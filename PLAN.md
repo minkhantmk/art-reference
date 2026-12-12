@@ -5,7 +5,7 @@ A personal 3D reference viewer for drawing and painting practice. Terms are defi
 ## Status
 
 Updated: 2026-12-13
-MVP feature-complete (steps 1–6), plus an unplanned extra: a "Find models…" dialog that browses Poly Haven (CC0). Everything is pushed and deployed; none of it has been checked in a browser by hand yet. Built-in basic shapes, local GLB models (Draco and meshopt supported, drag in or "Open model…"), orbit, pan and zoom, a focal-length slider with dolly zoom, a clay toggle (C), a movable key light set with the light ball, and value steps off/2/3/5 (V).
+MVP feature-complete (steps 1–6), plus an unplanned extra: a "Find models…" dialog that browses Poly Haven (CC0). Everything is pushed and deployed; none of it has been checked in a browser by hand yet. Built-in basic shapes, local GLB models (Draco and meshopt supported, drag in or "Open model…"), orbit, pan and zoom, a focal-length slider with dolly zoom, a clay toggle (C), a movable key light set with the light ball, and value steps off/2/3/5 (V), with a threshold slider in 2-step mode.
 Next: check everything in a browser on laptop and iPad and fix what's broken. Then draw from it for a week, noting every "I wish it…", and use those notes to reorder the v1 list.
 
 ## Goals
@@ -94,3 +94,4 @@ All must be CC0 or self-made. Basic shapes (cube, sphere, cylinder, cone, torus)
 - 2026-12-13: Value steps are a filter on the final image (after tone mapping and sRGB), so they include cast shadows and the background, like squinting at the screen. Bands are equal steps of CIELAB lightness L*, drawn as points on a black-to-white scale (2: black and white; 5: 0/25/50/75/100). The filter only runs while value steps are on, so normal rendering is untouched. The grid is hidden while they're on, because its lines turned into stray bands.
 - 2026-12-13: The 2-step (notan) split is fixed at L* 50 for now; whether it falls between light and shadow depends on the key light's brightness. A threshold slider is the first thing to add if it doesn't. Smooth greyscale would be nearly free with the same filter but stays in v1 as planned.
 - 2026-12-13: In value steps the background is a muted blue (#46617d), not a grey: the normal dark background always fell into the darkest step, so the shadow side merged with it. The scene renders onto a transparent background and only the model's pixels are put into steps. Floor shadows darken the blue so their shape stays visible, but they aren't part of the steps.
+- 2026-12-13: Added the 2-step threshold slider (supersedes "fixed at L* 50 for now"): 0–100% lightness, default 50, shown only in 2-step mode, kept across models and step changes; double-click resets. 3 and 5 steps still split evenly.
