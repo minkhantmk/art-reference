@@ -5,8 +5,8 @@ A personal 3D reference viewer for drawing and painting practice. Terms are defi
 ## Status
 
 Updated: 2026-12-13
-MVP steps 1, 2 and 6 done, plus an unplanned extra: a "Find models…" dialog that browses Poly Haven (CC0) and loads a model with one tap, and links to other model sources. The extra is committed but not pushed or checked in a browser by hand. Built-in basic shapes, local GLB models (Draco and meshopt supported, drag in or "Open model…"), orbit, pan and zoom, and a focal-length slider (14–200 mm, quick picks 24/50/85) that dollies the camera so only the perspective changes. Live at https://minkhantmk.github.io/art-reference/ (repo minkhantmk/art-reference, public; deploys from `main` via GitHub Actions).
-Next: in a browser, try a few Poly Haven models (1k on iPad, 2k on laptop) and some local GLBs, check the dialog scrolls on iPad, then push. After that, MVP step 3: clay toggle.
+MVP steps 1, 2 and 6 done, plus an unplanned extra: a "Find models…" dialog that browses Poly Haven (CC0) and loads a model with one tap, and links to other model sources. The extra is pushed and deployed but not yet checked in a browser by hand. Built-in basic shapes, local GLB models (Draco and meshopt supported, drag in or "Open model…"), orbit, pan and zoom, and a focal-length slider (14–200 mm, quick picks 24/50/85) that dollies the camera so only the perspective changes. Live at https://minkhantmk.github.io/art-reference/ (repo minkhantmk/art-reference, public; deploys from `main` via GitHub Actions).
+Next: in a browser, try a few Poly Haven models (1k on iPad, 2k on laptop) and some local GLBs, and check the dialog scrolls on iPad. After that, MVP step 3: clay toggle.
 
 ## Goals
 
