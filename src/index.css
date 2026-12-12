@@ -58,6 +58,14 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
+.value-steps {
+  align-items: center;
+}
+
+.value-steps button {
+  min-width: 40px;
+}
+
 .lens-control {
   display: flex;
   flex-direction: column;

@@ -5,8 +5,8 @@ A personal 3D reference viewer for drawing and painting practice. Terms are defi
 ## Status
 
 Updated: 2026-12-13
-MVP steps 1–4 and 6 done, plus an unplanned extra: a "Find models…" dialog that browses Poly Haven (CC0) and loads a model with one tap. Everything is pushed and deployed; none of it has been checked in a browser by hand yet. Built-in basic shapes, local GLB models (Draco and meshopt supported, drag in or "Open model…"), orbit, pan and zoom, a focal-length slider (14–200 mm, quick picks 24/50/85) with dolly zoom, a clay toggle (button or C), and a movable key light set with the light ball in the view panel (the fill is fixed).
-Next: in a browser, try the light ball with a mouse and on iPad (including dragging into the ring for back light), a few Poly Haven models and some local GLBs. Then MVP step 5: value steps (off, 2, 3, 5), the last MVP feature.
+MVP feature-complete (steps 1–6), plus an unplanned extra: a "Find models…" dialog that browses Poly Haven (CC0). Everything is pushed and deployed; none of it has been checked in a browser by hand yet. Built-in basic shapes, local GLB models (Draco and meshopt supported, drag in or "Open model…"), orbit, pan and zoom, a focal-length slider with dolly zoom, a clay toggle (C), a movable key light set with the light ball, and value steps off/2/3/5 (V).
+Next: check everything in a browser on laptop and iPad and fix what's broken. Then draw from it for a week, noting every "I wish it…", and use those notes to reorder the v1 list.
 
 ## Goals
 
@@ -91,3 +91,5 @@ All must be CC0 or self-made. Basic shapes (cube, sphere, cylinder, cone, torus)
 - 2026-12-13: The key light is fixed to the world, not the camera, so orbiting walks you around a lit model as in a studio. It stays a directional light, and is kept across models.
 - 2026-12-13: The key light is moved with a light ball (chosen over two sliders or dragging in the 3D view). The ball shows the light as the camera sees it, so the highlight lands where you drag. Inside the ball is the half facing you; the dashed ring around it is the half behind the model (rim and back light). Any direction is allowed, including from below. Double-click resets; arrow keys nudge by 5°.
 - 2026-12-13: Camera orientation reaches the light ball through a small store, not React state, so orbiting doesn't re-render the app every frame.
+- 2026-12-13: Value steps are a filter on the final image (after tone mapping and sRGB), so they include cast shadows and the background, like squinting at the screen. Bands are equal steps of CIELAB lightness L*, drawn as points on a black-to-white scale (2: black and white; 5: 0/25/50/75/100). The filter only runs while value steps are on, so normal rendering is untouched. The grid is hidden while they're on, because its lines turned into stray bands.
+- 2026-12-13: The 2-step (notan) split is fixed at L* 50 for now; whether it falls between light and shadow depends on the key light's brightness. A threshold slider is the first thing to add if it doesn't. Smooth greyscale would be nearly free with the same filter but stays in v1 as planned.

@@ -10,6 +10,8 @@ import { fitToStage } from './stage/fitToStage'
 import { KEY_LIGHT_DEFAULT, toVector } from './stage/keyLight'
 import { Lens } from './stage/Lens'
 import { TrackCameraOrientation } from './stage/TrackCameraOrientation'
+import { nextValueSteps, type ValueSteps } from './stage/valueSteps'
+import { ValueStepsEffect } from './stage/ValueStepsEffect'
 import { FOCAL_LENGTH } from './stage/focalLength'
 import { FindModels } from './ui/FindModels'
 import { Toolbar } from './ui/Toolbar'
@@ -17,8 +19,7 @@ import { ViewPanel } from './ui/ViewPanel'
 
 // MVP in progress: built-in basic shapes, local GLB models (drag in or pick)
 // and Poly Haven models (Find models…), a key light and a fill, orbit controls,
-// a focal-length slider, the clay toggle and a movable key light. The
-// remaining MVP feature (value steps) is listed in PLAN.md.
+// a focal-length slider, the clay toggle, a movable key light and value steps.
 export default function App() {
   const [model, setModel] = useState<StageModel>(() => createBasicShape('sphere'))
   const [loading, setLoading] = useState(false)
@@ -31,6 +32,8 @@ export default function App() {
   const [clay, setClayOn] = useState(false)
   // Fixed to the world and kept across models, like a studio light.
   const [keyLight, setKeyLight] = useState(KEY_LIGHT_DEFAULT)
+  // Also kept across models. 0 is off.
+  const [valueSteps, setValueSteps] = useState<ValueSteps>(0)
   const keyLightPosition = useMemo(() => toVector(keyLight).multiplyScalar(10), [keyLight])
   const fit = useMemo(() => fitToStage(model.root), [model.root])
 
@@ -46,13 +49,16 @@ export default function App() {
   // Before paint, so a new model never flashes its own textures while clay is on.
   useLayoutEffect(() => setClay(model.root, clay), [model.root, clay])
 
-  // C toggles clay, unless you're typing (e.g. searching in Find models).
+  // C toggles clay and V cycles value steps, unless you're typing (e.g.
+  // searching in Find models).
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key.toLowerCase() !== 'c' || event.metaKey || event.ctrlKey || event.altKey) return
+      if (event.metaKey || event.ctrlKey || event.altKey) return
       const target = event.target as HTMLElement
       if (target.closest('input, textarea, select, [contenteditable="true"]')) return
-      setClayOn((on) => !on)
+      const key = event.key.toLowerCase()
+      if (key === 'c') setClayOn((on) => !on)
+      if (key === 'v') setValueSteps(nextValueSteps)
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
@@ -151,13 +157,17 @@ export default function App() {
           <planeGeometry args={[20, 20]} />
           <shadowMaterial opacity={0.35} />
         </mesh>
-        <Grid
-          args={[20, 20]}
-          cellColor="#444"
-          sectionColor="#555"
-          fadeDistance={80}
-          infiniteGrid
-        />
+        {/* Hidden in value steps: its lines would show up as stray bands. */}
+        {valueSteps === 0 && (
+          <Grid
+            args={[20, 20]}
+            cellColor="#444"
+            sectionColor="#555"
+            fadeDistance={80}
+            infiniteGrid
+          />
+        )}
+        {valueSteps > 0 && <ValueStepsEffect steps={valueSteps} />}
 
         <OrbitControls makeDefault target={[0, fit.height / 2, 0]} />
       </Canvas>
@@ -176,6 +186,8 @@ export default function App() {
         onClayChange={setClayOn}
         keyLight={keyLight}
         onKeyLightChange={setKeyLight}
+        valueSteps={valueSteps}
+        onValueStepsChange={setValueSteps}
       />
       {findingModels && (
         <FindModels
