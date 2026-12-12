@@ -5,8 +5,8 @@ A personal 3D reference viewer for drawing and painting practice. Terms are defi
 ## Status
 
 Updated: 2026-12-12
-Project set up (Vite, React, React Three Fiber, GitHub Pages workflow); it shows one built-in sphere with a key light and fill, and you can orbit around it. Committed locally on `main`; no GitHub remote yet, so not deployed.
-Next: create the GitHub repo, add it as the remote, set Pages → Source to "GitHub Actions", push to `main`. Then build the MVP, starting with loading a GLB by dragging it in.
+Project set up (Vite, React, React Three Fiber, GitHub Pages workflow); it shows one built-in sphere with a key light and fill, and you can orbit around it. Live at https://minkhantmk.github.io/art-reference/ (repo minkhantmk/art-reference, public; deploys from `main` via GitHub Actions).
+Next: build the MVP, starting with loading a GLB by dragging it in.
 
 ## Goals
 
