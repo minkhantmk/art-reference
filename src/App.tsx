@@ -1,20 +1,22 @@
 import { Grid, OrbitControls } from '@react-three/drei'
 import { Canvas } from '@react-three/fiber'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createBasicShape, type BasicShape } from './models/basicShapes'
+import { setClay } from './models/clay'
 import { loadLocalModel } from './models/loadLocalModel'
 import { disposeModel, type StageModel } from './models/model'
 import { loadPolyHavenModel } from './models/polyHaven'
 import { fitToStage } from './stage/fitToStage'
 import { Lens } from './stage/Lens'
 import { FOCAL_LENGTH } from './stage/focalLength'
-import { LensControl } from './ui/LensControl'
 import { FindModels } from './ui/FindModels'
 import { Toolbar } from './ui/Toolbar'
+import { ViewPanel } from './ui/ViewPanel'
 
 // MVP in progress: built-in basic shapes, local GLB models (drag in or pick)
-// and Poly Haven models (Find models…), a key light and a fill, orbit controls and a focal-length slider.
-// The remaining MVP features (clay, value steps) are listed in PLAN.md.
+// and Poly Haven models (Find models…), a key light and a fill, orbit controls,
+// a focal-length slider and the clay toggle. The remaining MVP features
+// (movable key light, value steps) are listed in PLAN.md.
 export default function App() {
   const [model, setModel] = useState<StageModel>(() => createBasicShape('sphere'))
   const [loading, setLoading] = useState(false)
@@ -23,6 +25,8 @@ export default function App() {
   const [findingModels, setFindingModels] = useState(false)
   // Kept when the model changes: the lens suits the kind of drawing, not the model.
   const [focalLength, setFocalLength] = useState(FOCAL_LENGTH.initial)
+  // Also kept across models: switching models while studying form stays in clay.
+  const [clay, setClayOn] = useState(false)
   const fit = useMemo(() => fitToStage(model.root), [model.root])
 
   // Once a new model is on screen, free the old one's GPU memory. Not an
@@ -33,6 +37,21 @@ export default function App() {
     disposeModel(shown.current.root)
     shown.current = model
   }, [model])
+
+  // Before paint, so a new model never flashes its own textures while clay is on.
+  useLayoutEffect(() => setClay(model.root, clay), [model.root, clay])
+
+  // C toggles clay, unless you're typing (e.g. searching in Find models).
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key.toLowerCase() !== 'c' || event.metaKey || event.ctrlKey || event.altKey) return
+      const target = event.target as HTMLElement
+      if (target.closest('input, textarea, select, [contenteditable="true"]')) return
+      setClayOn((on) => !on)
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [])
 
   const showModel = useCallback((next: StageModel) => {
     setModel(next)
@@ -142,7 +161,12 @@ export default function App() {
         onOpenFile={(file) => void openFile(file)}
         onFindModels={() => setFindingModels(true)}
       />
-      <LensControl focalLength={focalLength} onChange={setFocalLength} />
+      <ViewPanel
+        focalLength={focalLength}
+        onFocalLengthChange={setFocalLength}
+        clay={clay}
+        onClayChange={setClayOn}
+      />
       {findingModels && (
         <FindModels
           onClose={() => setFindingModels(false)}

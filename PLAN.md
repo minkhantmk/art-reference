@@ -5,8 +5,8 @@ A personal 3D reference viewer for drawing and painting practice. Terms are defi
 ## Status
 
 Updated: 2026-12-13
-MVP steps 1, 2 and 6 done, plus an unplanned extra: a "Find models…" dialog that browses Poly Haven (CC0) and loads a model with one tap, and links to other model sources. The extra is pushed and deployed but not yet checked in a browser by hand. Built-in basic shapes, local GLB models (Draco and meshopt supported, drag in or "Open model…"), orbit, pan and zoom, and a focal-length slider (14–200 mm, quick picks 24/50/85) that dollies the camera so only the perspective changes. Live at https://minkhantmk.github.io/art-reference/ (repo minkhantmk/art-reference, public; deploys from `main` via GitHub Actions).
-Next: in a browser, try a few Poly Haven models (1k on iPad, 2k on laptop) and some local GLBs, and check the dialog scrolls on iPad. After that, MVP step 3: clay toggle.
+MVP steps 1, 2, 3 and 6 done, plus an unplanned extra: a "Find models…" dialog that browses Poly Haven (CC0) and loads a model with one tap. The clay toggle (step 3) is committed but not pushed; none of it has been checked in a browser by hand yet. Built-in basic shapes, local GLB models (Draco and meshopt supported, drag in or "Open model…"), orbit, pan and zoom, a focal-length slider (14–200 mm, quick picks 24/50/85) that dollies the camera so only the perspective changes, and a clay toggle (button or C). Live at https://minkhantmk.github.io/art-reference/ (repo minkhantmk/art-reference, public; deploys from `main` via GitHub Actions).
+Next: in a browser, try a few Poly Haven models (including a plant, for clay cut-outs) and some local GLBs, and check the dialog scrolls on iPad. Then MVP step 4: movable key light.
 
 ## Goals
 
@@ -84,3 +84,6 @@ All must be CC0 or self-made. Basic shapes (cube, sphere, cylinder, cone, torus)
 - 2026-12-13: Only Poly Haven loads inside the app: it has a public API with open cross-origin access, and everything on it is CC0. Its .gltf files point at buffers and textures in other folders, so loading maps each relative path to the download URL the API lists. Needs an internet connection; Poly Haven models aren't stored or cached yet.
 - 2026-12-13: Other sources (Quaternius, Kenney, MakeHuman, Three D Scans, Smithsonian 3D, Scan the World, Sketchfab, Mixamo) are links only: no API, zip downloads or non-glTF formats. Sketchfab's download API was rejected for now: it needs an OAuth sign-in with every site address registered, and its downloads are zips.
 - 2026-12-13: Poly Haven texture size defaults to 1k on touch devices and 2k otherwise; 4k is left out (too heavy for iPad, little gain for drawing).
+- 2026-12-13: Clay keeps what describes form: normal maps, flat shading and which sides render. It drops colour, roughness, metalness and emission. Parts cut out by the texture's alpha (leaves, hair cards) keep their alpha so plants don't become grey rectangles; only the alpha is used, never the colour.
+- 2026-12-13: Clay stays on when you switch models, like the lens, and C toggles it. It's applied before paint, so a new model never flashes its own textures. Basic shapes are made of clay already, so the toggle doesn't change them.
+- 2026-12-13: The lens and clay controls sit together in the bottom view panel; value steps will go there too. The top toolbar is only for picking models.

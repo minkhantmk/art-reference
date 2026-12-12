@@ -34,8 +34,14 @@ body {
   top: 12px;
 }
 
-.lens-control {
+.view-panel {
   bottom: 12px;
+}
+
+.lens-control {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
 }
 
 .lens-control label {

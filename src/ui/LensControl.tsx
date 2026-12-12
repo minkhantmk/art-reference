@@ -9,7 +9,7 @@ type Props = { focalLength: number; onChange: (mm: number) => void }
 
 export function LensControl({ focalLength, onChange }: Props) {
   return (
-    <div className="panel lens-control">
+    <div className="lens-control">
       <label>
         <span className="lens-label">Focal length</span>
         <input

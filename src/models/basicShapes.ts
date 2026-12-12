@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { CLAY } from './clay'
 import { enableShadows, type StageModel } from './model'
 
 export const BASIC_SHAPES = ['cube', 'sphere', 'cylinder', 'cone', 'torus'] as const
@@ -14,10 +15,8 @@ const geometries: Record<BasicShape, () => THREE.BufferGeometry> = {
 
 /** A built-in basic shape, generated in code (nothing to license). */
 export function createBasicShape(shape: BasicShape): StageModel {
-  const mesh = new THREE.Mesh(
-    geometries[shape](),
-    new THREE.MeshStandardMaterial({ color: '#b8b8b8', roughness: 0.9 }),
-  )
+  // Basic shapes are already clay, so the clay toggle doesn't change them.
+  const mesh = new THREE.Mesh(geometries[shape](), new THREE.MeshStandardMaterial(CLAY))
   enableShadows(mesh)
   return { source: 'built-in', name: shape, root: mesh }
 }
